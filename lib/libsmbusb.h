@@ -24,13 +24,18 @@
 #ifdef _WIN32
 #include <windows.h>
 #define sleep(x) Sleep(1000*x)
+#define usleep(x) Sleep(x/1000)
 #endif
 
-#define ERR_DEVICE_OPEN	-1
-#define ERR_ALREADY_OPEN -5
-#define ERR_CLAIM_INTERFACE -10
-#define ERR_FIRMWARE_DOWNLOAD -11
-#define INIT_RETRY -20
+#define ERR_DEVICE_OPEN	-1000
+#define ERR_ALREADY_OPEN -1005
+#define ERR_CLAIM_INTERFACE -1010
+#define ERR_FIRMWARE_DOWNLOAD -1011
+
+#define INIT_RETRY -1020
+
+#define SMB_DEFAULT_VID 0x04B4
+#define SMB_DEFAULT_PID 0x8613
 
 #define SMB_INTERFACE_ID 0x99
 #define SMB_FIRMWARE_VERSION 0x98
@@ -64,7 +69,7 @@
 #define SMB_GET_MRQ_PECS	0x55
 
 #define SMB_STOP 0x60
-                                 
+
 // SMB Hacking and Discovery
 
 #define SMB_TEST_ADDRESS_ACK 0x90
@@ -136,3 +141,6 @@ struct SMBMsg {
 
 extern int SMBTransfer(struct SMBMsg *msgs, size_t count);
 
+void SMBSetDebugLogFunc(void *logFunc);
+
+const char* SMBGetErrorString(int errorCode);

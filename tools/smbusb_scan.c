@@ -1,5 +1,5 @@
 /*
-* smbusb_scan 
+* smbusb_scan
 * Scanning tool for SMBus
 *
 * Copyright (c) 2016 Viktor <github@karosium.e4ward.com>
@@ -89,20 +89,20 @@ void printSkipMap(int start, int end, unsigned char skipMap[]) {
 	printf("Scan range: %02x - %02x\n",start,end);
 	printf("Skipping: ");
 
-	for (i=0;i<256;i++) { 
-		if (skipMap[i] == 255) { 
-			printf("%x ",i); 
+	for (i=0;i<256;i++) {
+		if (skipMap[i] == 255) {
+			printf("%x ",i);
 			haveSkip=1;
-		} 
+		}
 	}
 	if (haveSkip==0) printf("None");
-	
+
 	printf("\n------------------------------------\n");
 }
 
 
 int main(int argc, char **argv)
-{                       
+{
 	unsigned char skipMap[256] = {0};
 	int address=0;
 	static int scanMode=0;
@@ -129,7 +129,7 @@ int main(int argc, char **argv)
               {"device", required_argument, 0, 50},
 	          {"address", no_argument,       0, 'a'},
 	          {"command", required_argument,       0, 'c'},
-	 	  {"command-write", required_argument, 0,'w'},		
+	 	  {"command-write", required_argument, 0,'w'},
 	 	  {"begin", required_argument, 0,'b'},
 	 	  {"end", required_argument, 0,'e'},
 
@@ -155,7 +155,7 @@ int main(int argc, char **argv)
             device = optarg;
             break;
 	case 'a':
-		scanMode = SCAN_ADDRESS;		
+		scanMode = SCAN_ADDRESS;
 		break;
 	case 'c':
 		scanMode = SCAN_COMMAND;
@@ -187,12 +187,12 @@ int main(int argc, char **argv)
         }
     }
 
-	printHeader();	
+	printHeader();
 
     if ((status = SMBOpenDevice(device)) >= 0) {
 		printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
 	} else {
-		printf("Error Opening SMBusb: libusb error: %d\n",status);
+		printf("Error: %s\n",SMBGetErrorString(status));
 		exit(0);
 	}
 
@@ -202,29 +202,29 @@ int main(int argc, char **argv)
 			skipMap[0xA0] = 0xFF; 	// reserved addresses belong to the FX2 config eeprom
 			skipMap[0xA1] = 0xFF;   // messing with it like this can hang the device
 			printSkipMap(start,end,skipMap);
-		
+
 			for(i=start;i<=end;i++) {
-				if (skipMap[i] != 0xFF) { 
-					status = SMBTestAddressACK(i);		
+				if (skipMap[i] != 0xFF) {
+					status = SMBTestAddressACK(i);
 					if (status< 0) printf("[%x] ERROR: %d\n",i,status);
 					if (status == 0xFF)  printf("[%x] ACK\n",i);
 				}
 			}
-				
+
 			break;
 		case SCAN_COMMAND:
 			printf("Scanning for commands..\n");
 			printSkipMap(start,end,skipMap);
 			for(i=start;i<=end;i++) {
-				if (skipMap[i] != 0xFF) { 
+				if (skipMap[i] != 0xFF) {
 					status = SMBTestCommandACK(address,i);
 					if (status< 0) printf("[%x] ERROR: %d\n",i,status);
 					if (status ==0xFF)  printf("[%x] ACK\n",i);
 				}
 			}
-				
-				
-	
+
+
+
 			break;
 		case SCAN_COMMAND_WRITE:
 			printf("Scanning for command writability..\n");
@@ -234,8 +234,8 @@ int main(int argc, char **argv)
 					status = SMBTestCommandWrite(address,i);
 					if (status< 0) {
 						 printf("[%x] ERROR: %d\n",i,status);
-					} else {					
-		                        	if (status>0) { 
+					} else {
+		                        	if (status>0) {
 							didAck=1;
 							printf("[%x] ACK",i);
 						}
@@ -250,13 +250,13 @@ int main(int argc, char **argv)
 						}
 						if (status>4) {
 							printf(", >Block writable");
-						}					
+						}
 					}
 					if (didAck) {
 						printf("\n");
 						didAck=0;
 					}
-                                	
+
 				}
 			}
 
@@ -264,7 +264,7 @@ int main(int argc, char **argv)
 		default:
 			printUsage();
 			exit(1);
-		
-	}	
+
+	}
 
 }

@@ -37,7 +37,7 @@
 
 #define CMD_WRITE_RAM 0xFD
 
-#define CMD_ERASE_BLOCK 0x20 
+#define CMD_ERASE_BLOCK 0x20
 
 #define CMD_READ_CLEAR_STATUS_REG 0x50
 
@@ -121,7 +121,7 @@ int readRam(int address, unsigned int size, unsigned char *buf)
 
 	block[0]=0x17;
 	status= SMBWrite(0,1,0,block,1);
-	
+
 	return SMBRead(size,buf,1);
 #else
     struct SMBMsg msg[2] = {};
@@ -191,7 +191,7 @@ int writeRam(int address, unsigned int size, unsigned char *buf)
 	if (status <0) return status;
 
 	status= SMBWrite(0,0,1,buf,size);
-	
+
     return status;
 #else
     struct SMBMsg msg[1] = {};
@@ -282,7 +282,7 @@ void printUsage() {
 	  printf("full2                                   =   10000-11FFF second half of full dump\n");
 	  printf("                                            Note: this is probably the boot rom and is unwritable\n");
 	  printf("                                                  full1 will be enough for most puproses\n");
-	 
+
 
 }
 void DumpHex(const void* data, size_t size) {
@@ -315,7 +315,7 @@ void DumpHex(const void* data, size_t size) {
 }
 
 int main(int argc, char **argv)
-{                       
+{
 	char *ramIn = NULL;
 	char *ramOut= NULL;
 
@@ -379,7 +379,7 @@ int main(int argc, char **argv)
             break;
 
         case 'a':
-          	opAddress=strtol(optarg,NULL,16);	
+          	opAddress=strtol(optarg,NULL,16);
           break;
 
         case 'd':
@@ -428,24 +428,24 @@ int main(int argc, char **argv)
         }
     }
 
-	printHeader();	
+	printHeader();
     if ((status = SMBOpenDevice(device)) >= 0) {
 		printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
 	} else {
-			
-		printf("Error Opening SMBusb: libusb error %d\n",status);
+
+		printf("Error: %s\n",SMBGetErrorString(status));
 		exit(0);
 	}
 
 	SMBEnablePEC(0); // Renesas BootROM does not support PEC :(
 
-	memset(block,0,255);			
+	memset(block,0,255);
 	status = SMBReadBlock(0x16,CMD_SBS_CHEMISTRY,block); // read SBS Chemistry.. should return "LION" if running firmware
 
 	if (status == 4) {
-		printf("Error communicating with the Boot ROM.\nChip is running firmware\n");		
+		printf("Error communicating with the Boot ROM.\nChip is running firmware\n");
 		printf("Note that there's no universal way to enter the Boot ROM on a programmed chip.\n");
-		printf("The command(s) and password(s) vary by make and model of the pack.\n");	
+		printf("The command(s) and password(s) vary by make and model of the pack.\n");
 		exit(1);
 	}
 
@@ -464,19 +464,19 @@ int main(int argc, char **argv)
 		}
 
 		status=readRam(opAddress,opSize,block);
-		
-		if (status >0) {			
+
+		if (status >0) {
 			printf("Done!\n");
 		} else {
-			printf("Error %d\n",status);
+			printf("Error: %s\n",SMBGetErrorString(status));
 		}
 
 		fwrite(block,opSize,1,outFile);
 
 		fclose(outFile);
-		
+
 	}
-	
+
 	if (ramIn !=NULL) {
 		if (!confirmDelete) {
 			printf("This may erase and reprogram flash memory on the microcontroller.\nIf you're sure add --confirm-delete and try again.\n");
@@ -485,10 +485,10 @@ int main(int argc, char **argv)
 
 		inFile = fopen(ramIn,"rb");
 
-		if (inFile != NULL) { 
+		if (inFile != NULL) {
 			fseek(inFile, 0L, SEEK_END);
 			i = ftell(inFile);
-			rewind(inFile);	
+			rewind(inFile);
 			if (i != opSize) {
 				printf("File size does not match defined size\n");
 				exit(4);
@@ -504,7 +504,7 @@ int main(int argc, char **argv)
 			for(j=0;j<(opSize/4)-1;j++) {
 				chk -= *((uint32_t *)block+j);
 			}
-		
+
 			*((uint32_t *)block+j) = chk;
 			printf("Fixing LGC static checksum..\nDone!\n");
 		}
@@ -520,12 +520,12 @@ int main(int argc, char **argv)
 
 		printf("Writing memory 0x%04x-0x%04x ...\n",opAddress,opAddress+opSize-1);
 
-		status = writeRam(opAddress,opSize,block);	
+		status = writeRam(opAddress,opSize,block);
 
 		if (status>0) {
 			fprintf(stderr,"Done!\n");
 		} else {
-			fprintf(stderr,"Write ERROR %d\n",status);
+			fprintf(stderr,"Write Error: %s\n",SMBGetErrorString(status));
 
 		}
 
@@ -541,10 +541,10 @@ int main(int argc, char **argv)
 			} else {
 					printf("Verify FAIL at 0x%04x\n",i);
 			}
-		}		
+		}
 
-		fclose(inFile);		
-		
+		fclose(inFile);
+
 	}
 	if (opErase) {
 		if (!confirmDelete) {

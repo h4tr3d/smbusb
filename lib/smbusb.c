@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 
+#include "libusb.h"
 #include "libsmbusb.h"
 #include "smbusb_priv.h"
 
@@ -48,7 +49,6 @@ int SMBOpenDevice(const char *device_uri)
 
     return status;
 }
-
 
 void SMBCloseDevice(void)
 {
@@ -222,4 +222,43 @@ int GetNumBase(const char *numStr)
         return 16;
 
     return 10;
+}
+
+const char* SMBGetErrorString(int errorCode) {
+	char* errorMsgBuf = malloc(128);
+	switch (errorCode) {
+		case LIBUSB_ERROR_INVALID_PARAM:
+			return "libusb error: Invalid parameter";
+		case LIBUSB_ERROR_ACCESS:
+			return "libusb error: Access denied (insufficient permissions?)";
+		case LIBUSB_ERROR_NO_DEVICE:
+			return "libusb error: No such device (it may have been disconnected)";
+		case LIBUSB_ERROR_NOT_FOUND:
+			return "libusb error: Entity not found";
+		case LIBUSB_ERROR_BUSY:
+			return "libusb error: Resource busy";
+		case LIBUSB_ERROR_TIMEOUT:
+			return "libusb error: Operation timed out";
+		case LIBUSB_ERROR_OVERFLOW:
+			return "libusb error: Overflow";
+		case LIBUSB_ERROR_PIPE:
+			return "libusb error: Pipe error";
+		case LIBUSB_ERROR_INTERRUPTED:
+			return "libusb error: System call interrupted (perhaps due to signal)";
+		case LIBUSB_ERROR_NO_MEM:
+			return "libusb error: Insufficient memory";
+		case LIBUSB_ERROR_NOT_SUPPORTED:
+			return "libusb error: Operation not supported or unimplemented on this platform";
+		case LIBUSB_ERROR_OTHER:
+			return "libusb error: Other error";
+		case ERR_DEVICE_OPEN:
+			return "Unable to open device. (insufficient permissions? connection issue?)";
+		case ERR_ALREADY_OPEN:
+			return "Device already in use";
+		case ERR_CLAIM_INTERFACE:
+			return "Unable to claim interface (insufficient permissions?)";
+		default:
+			sprintf(errorMsgBuf,"Unknown libusb error code (%d)",errorCode);
+			return (const char*)errorMsgBuf;
+	}
 }

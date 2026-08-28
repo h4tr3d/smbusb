@@ -28,6 +28,7 @@
 #include <stdarg.h>
 #include <getopt.h>
 #include <sys/types.h>
+#include <getopt.h>
 
 #include "libsmbusb.h"
 
@@ -54,8 +55,9 @@ int main(int argc, char*argv[])
 {
 	int status;
 	int i;
+
 	unsigned char *block = malloc(256);
-    int size = 0;
+	int size = 0;
 
 	unsigned char *tempStr = malloc(256);
 	unsigned int tempWord;
@@ -87,11 +89,11 @@ int main(int argc, char*argv[])
     if ((status = SMBOpenDevice(device_uri)) >= 0) {
 		printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
 	} else {
-		printf("Error Opening SMBusb: libusb error %d\n",status);
+		printf("Error: %s\n",SMBGetErrorString(status));
 		exit(0);
 	}
 
-	SMBEnablePEC(1);
+	SMBEnablePEC(!(argc > 1 && !strcmp(argv[1], "--no-pec")));
 
 	printf("-------------------------------------------------\n");
 
@@ -148,7 +150,11 @@ int main(int argc, char*argv[])
 	printf("Average Time To Full:       %u min\n",SMBReadWord(0x16,0x13));
 	printf("Charging Current:           %u mA\n",SMBReadWord(0x16,0x14));
 	printf("Charging Voltage:           %u mV\n",SMBReadWord(0x16,0x15));
+	printf("Battery Status:             %04x\n",SMBReadWord(0x16,0x16));
 	printf("Cycle Count:                %u\n",SMBReadWord(0x16,0x17));
+	printf("Design Capacity:            %u mAh(/10mWh)\n",SMBReadWord(0x16,0x18));
+	printf("Design Voltage:             %u mV\n",SMBReadWord(0x16,0x19));
+	printf("Specification Info:         %04x\n",SMBReadWord(0x16,0x1a));
 
 	memset(block, 0, 256);
     size = SMBReadBlock(0x16, 0x23, block);
