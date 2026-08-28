@@ -62,21 +62,21 @@ static int InitDevice(){
 		return ERR_CLAIM_INTERFACE;
 	}
 
-	if (SMBInterfaceID() != 0x4d5355) 
+	if (SMBInterfaceID() != 0x4d5355)
 	{
 		// try loading firmware
 		if (CypressUploadIhxFirmware(device, (char *)&build_smbusb_firmware_ihx, build_smbusb_firmware_ihx_len) <0) return ERR_FIRMWARE_DOWNLOAD;
-		sleep(2);	
+		sleep(2);
 		return INIT_RETRY;
 	}
 
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_FIRMWARE_VERSION,
-					0, 
 					0,
-					(void*)&fwver, 
-					3, 
+					0,
+					(void*)&fwver,
+					3,
 					1000);
   	if (status==3) {return fwver;} else {return ERR_FIRMWARE_DOWNLOAD;}
 }
@@ -92,13 +92,13 @@ static int FX2LP_SMBOpenDeviceVIDPID(unsigned int vid,unsigned int pid){
 		return -1;
 	}
 	libusb_set_debug(NULL, 0);
-	
+
 	openvidpid_retry:
 	device = libusb_open_device_with_vid_pid(NULL, (uint16_t)vid, (uint16_t)pid);
 		if (device == NULL) {
 			logerror("libusb_open() failed\n");
-			return ERR_DEVICE_OPEN;		
-		}	
+			return ERR_DEVICE_OPEN;
+		}
 	status = InitDevice();
 	if (status == INIT_RETRY) goto openvidpid_retry;
 	return status;
@@ -106,7 +106,7 @@ static int FX2LP_SMBOpenDeviceVIDPID(unsigned int vid,unsigned int pid){
 
 static int FX2LP_SMBOpenDeviceBusAddr(unsigned int bus, unsigned int addr){
 	int i,status;
-	
+
 	if (device != NULL) return ERR_ALREADY_OPEN;
 
 	status = libusb_init(NULL);
@@ -129,7 +129,7 @@ static int FX2LP_SMBOpenDeviceBusAddr(unsigned int bus, unsigned int addr){
 			if (status < 0) {
 				logerror("libusb_open() failed: %s\n", libusb_error_name(status));
 				return -2;
-			}				
+			}
 			status = InitDevice();
 			if (status == INIT_RETRY) goto openbusadd_retry;
 			return status;
@@ -152,42 +152,42 @@ static unsigned int SMBInterfaceID(void) {
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_INTERFACE_ID,
-					0, 
 					0,
-					(void*)&magic, 
-					3, 
+					0,
+					(void*)&magic,
+					3,
 					100);
 	if ((status <=0) | (magic != 0x4d5355)) {
-		return 0;	
+		return 0;
 	} else {
 		return magic;
-	}	
+	}
 }
 
 static int FX2LP_SMBReadByte(unsigned int address, unsigned char command) {
 	int status, ret=0;
-	
+
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_READ_BYTE,
-					address, 
+					address,
 					command,
-					(void*)&ret, 
-					1, 
+					(void*)&ret,
+					1,
 					100);
 	if (status==1) { return ret;} else {return status;}
 }
 
 static int FX2LP_SMBSendByte(unsigned int address, unsigned char command) {
 	int status, ret=0;
-	
+
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_SEND_BYTE,
-					address, 
+					address,
 					command,
-					(void*)&ret, 
-					1, 
+					(void*)&ret,
+					1,
 					100);
 	return status;
 }
@@ -195,14 +195,14 @@ static int FX2LP_SMBSendByte(unsigned int address, unsigned char command) {
 
 static int FX2LP_SMBWriteByte(unsigned int address, unsigned char command, unsigned char data) {
 	int status, ret=0;
-	
+
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_WRITE_BYTE,
-					address, 
+					address,
 					command,
-					&data, 
-					1, 
+					&data,
+					1,
 					100);
 	if (status==1) { return ret;} else {return status;}
 }
@@ -210,28 +210,28 @@ static int FX2LP_SMBWriteByte(unsigned int address, unsigned char command, unsig
 
 static int FX2LP_SMBReadWord(unsigned int address, unsigned char command) {
 	int status, ret=0;
-	
+
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_READ_WORD,
-					address, 
+					address,
 					command,
-					(void*)&ret, 
-					2, 
+					(void*)&ret,
+					2,
 					100);
 	if (status==2) { return ret;} else {return status;}
 }
 
 static int FX2LP_SMBWriteWord(unsigned int address, unsigned char command, unsigned int data) {
 	int status, ret=0;
-	
+
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_WRITE_WORD,
-					address, 
+					address,
 					command,
-					(void*)&data, 
-					2, 
+					(void*)&data,
+					2,
 					100);
 	if (status==2) { return ret;} else {return status;}
 }
@@ -244,10 +244,10 @@ static int FX2LP_SMBReadBlock(unsigned int address, unsigned char command, unsig
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_READ_BLOCK,
-					address, 
+					address,
 					command,
-					(void*)tmp, 
-					64, 
+					(void*)tmp,
+					64,
 					100);
 
 	if (status <=0) {
@@ -258,16 +258,16 @@ static int FX2LP_SMBReadBlock(unsigned int address, unsigned char command, unsig
 	rcvd+=status-1;
 
 	memcpy(data,tmp+1,rcvd);
-	
+
 	while (rcvd < total) {
-		
+
 		status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_READ_BLOCK,
-					address, 
+					address,
 					command,
-					(void*)tmp, 
-					64, 
+					(void*)tmp,
+					64,
 					100);
 
 		if (status <0) {
@@ -277,7 +277,7 @@ static int FX2LP_SMBReadBlock(unsigned int address, unsigned char command, unsig
 		memcpy(data+rcvd,tmp,status);
 		rcvd+=status;
 	}
-		
+
 	free(tmp);
 	return total;
 }
@@ -285,7 +285,7 @@ static int FX2LP_SMBReadBlock(unsigned int address, unsigned char command, unsig
 static int FX2LP_SMBWriteBlock(unsigned int address, unsigned char command, unsigned char *data, unsigned char len) {
 	int status, i=0, wholeWrites=0, remainder=0;
 	unsigned char *tmp = malloc(256);
-	
+
 	wholeWrites = (len+1) / 64;
 	remainder = (len+1) - wholeWrites*64;
 
@@ -296,11 +296,11 @@ static int FX2LP_SMBWriteBlock(unsigned int address, unsigned char command, unsi
 		status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_WRITE_BLOCK,
-					address, 
+					address,
 					command,
-					(void*)(tmp+(i*64)), 
-					64, 
-					100);		
+					(void*)(tmp+(i*64)),
+					64,
+					100);
 		if (status != 64) {
 			free(tmp);
 			return status;
@@ -312,19 +312,19 @@ static int FX2LP_SMBWriteBlock(unsigned int address, unsigned char command, unsi
 		status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_WRITE_BLOCK,
-					address, 
+					address,
 					command,
-					(void*)(tmp+(wholeWrites*64)), 
-					remainder, 
-					100);	
+					(void*)(tmp+(wholeWrites*64)),
+					remainder,
+					100);
 		if (status != remainder) {
 			free(tmp);
 			return status;
 		}
 	}
-	
+
 	free(tmp);
-	return len;			
+	return len;
 }
 
 
@@ -334,29 +334,29 @@ static unsigned char FX2LP_SMBGetLastReadPECFail() {
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_GET_CLEAR_PEC_FAIL,
-					1, 
+					1,
 					0,
-					(void*)&pec_failed, 
-					1, 
+					(void*)&pec_failed,
+					1,
 					100);
 
-	if (status==1) { return pec_failed;} else return status;	
+	if (status==1) { return pec_failed;} else return status;
 }
 
 static void FX2LP_SMBEnablePEC(unsigned char state) {
 		libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_ENABLE_PEC,
-					state>0?1:0, 
+					state>0?1:0,
 					0,
-					NULL, 
-					0, 
+					NULL,
+					0,
 					100);
 }
 
 static int FX2LP_SMBWrite(unsigned char start, unsigned char restart, unsigned char stop, unsigned char *data, unsigned int len) {
 	int status,i,wholeWrites,remainder;
-	unsigned char rs;	
+	unsigned char rs;
 
 	wholeWrites = len / 64;
 	remainder = len-wholeWrites*64;
@@ -373,10 +373,10 @@ static int FX2LP_SMBWrite(unsigned char start, unsigned char restart, unsigned c
 		status = libusb_control_transfer(device,
 						LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 						SMB_WRITE,
-						64, 
+						64,
 						rs,
-						(void*)(data+(i*64)), 
-						64, 
+						(void*)(data+(i*64)),
+						64,
 						100);
 		rs &= ~SMB_WRITE_CMD_START_FIRST;
 		rs &= ~SMB_WRITE_CMD_RESTART_FIRST;
@@ -385,30 +385,30 @@ static int FX2LP_SMBWrite(unsigned char start, unsigned char restart, unsigned c
 
 		i++;
 	}
-	 
-       	if (remainder>0) { 
+
+       	if (remainder>0) {
 		if (stop) rs |= SMB_WRITE_CMD_STOP_AFTER;
 		status = libusb_control_transfer(device,
 						LIBUSB_ENDPOINT_OUT | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 						SMB_WRITE,
-						remainder, 
+						remainder,
 						rs,
-						(void*)(data+(wholeWrites*64)), 
-						remainder, 
-						100);		
+						(void*)(data+(wholeWrites*64)),
+						remainder,
+						100);
 	}
 	if (status >0) { return len; } else { return status; }
-	
+
 }
 
 static int FX2LP_SMBRead(unsigned int len, unsigned char* data, unsigned char lastRead) {
 	int status,i,wholeReads,remainder;
-	unsigned char rs;	
-	
+	unsigned char rs;
+
 	wholeReads = len / 64;
 	remainder = len-wholeReads*64;
 //	printf("wholeReads:%d, remainder:%d\n",wholeReads,remainder);
-	
+
 	rs=0;
 
 	rs |= SMB_READ_CMD_FIRST_READ;
@@ -418,15 +418,15 @@ static int FX2LP_SMBRead(unsigned int len, unsigned char* data, unsigned char la
 		status = libusb_control_transfer(device,
 						LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 						SMB_READ,
-						64, 
+						64,
 						rs,
-						(void*)(data+(i*64)), 
-						64, 
-						100);		
-		
+						(void*)(data+(i*64)),
+						64,
+						100);
+
 		rs &= ~SMB_READ_CMD_FIRST_READ;
 //               	printf("wholeRead:%d, status:%d\n",i,status);
-		if (status<64) return status;		
+		if (status<64) return status;
 		i++;
 	}
 
@@ -437,12 +437,12 @@ static int FX2LP_SMBRead(unsigned int len, unsigned char* data, unsigned char la
 		status = libusb_control_transfer(device,
 						LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 						SMB_READ,
-						remainder, 
+						remainder,
 						rs,
-						(void*)(data+(wholeReads*64)), 
-						remainder, 
-						100);		
-	}	
+						(void*)(data+(wholeReads*64)),
+						remainder,
+						100);
+	}
 //            	printf("remainder:%d, status:%d\n",i,status);
 	return status;
 }
@@ -453,14 +453,14 @@ static unsigned int FX2LP_SMBGetArbPEC() {
 	status = libusb_control_transfer(device,
 					LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 					SMB_GET_MRQ_PECS,
-					2, 
+					2,
 					0,
-					(void*)&pecs, 
-					2, 
+					(void*)&pecs,
+					2,
 					100);
 
 	if (status==2) { return pecs;} else return status;
-	
+
 }
 
 static int FX2LP_SMBTestAddressACK(unsigned int address) {
@@ -470,10 +470,10 @@ static int FX2LP_SMBTestAddressACK(unsigned int address) {
 	status = libusb_control_transfer(device,
 				LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 				SMB_TEST_ADDRESS_ACK,
-				address, 
+				address,
 				0,
-				(void*)&res, 
-				1, 
+				(void*)&res,
+				1,
 				200);
 
 	if (status ==1) { return res; } else {return status;}
@@ -486,10 +486,10 @@ static int FX2LP_SMBTestCommandACK(unsigned int address, unsigned char command){
 	status = libusb_control_transfer(device,
 				LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 				SMB_TEST_COMMAND_ACK,
-				address, 
+				address,
 				command,
-				(void*)&res, 
-				1, 
+				(void*)&res,
+				1,
 				100);
 
 	if (status ==1) { return res; } else {return status;}
@@ -502,10 +502,10 @@ static int FX2LP_SMBTestCommandWrite(unsigned int address, unsigned char command
 	status = libusb_control_transfer(device,
 				LIBUSB_ENDPOINT_IN | LIBUSB_REQUEST_TYPE_VENDOR | LIBUSB_RECIPIENT_DEVICE,
 				SMB_TEST_COMMAND_WRITE,
-				address, 
+				address,
 				command,
-				(void*)&res, 
-				1, 
+				(void*)&res,
+				1,
 				100);
 
 	if (status ==1) { return res; } else {return status;}
@@ -550,7 +550,7 @@ static int FX2LP_Open(const char *device_ops)
 
         if (!strcmp(op->key, "vid")) {
             if (open == FX2LP_SMBOpenDeviceBusAddr) {
-                fprintf(stderr, "I2CDEV: wrong parameters: 'vid' shoud be paired with 'pid', but '%s' taken\n",
+                fprintf(stderr, "I2CDEV: wrong parameters: 'vid' should be paired with 'pid', but '%s' taken\n",
                         op->key);
                 goto cleanup;
             }
@@ -558,7 +558,7 @@ static int FX2LP_Open(const char *device_ops)
             arg0 = strtoul(op->val, NULL, GetNumBase(op->val));
         } else if (!strcmp(op->key, "pid")) {
             if (open == FX2LP_SMBOpenDeviceBusAddr) {
-                fprintf(stderr, "FX2LP: wrong parameters: 'vid' shoud be paired with 'pid', but '%s' taken\n",
+                fprintf(stderr, "FX2LP: wrong parameters: 'vid' should be paired with 'pid', but '%s' taken\n",
                         op->key);
                 goto cleanup;
             }
@@ -566,7 +566,7 @@ static int FX2LP_Open(const char *device_ops)
             arg1 = strtoul(op->val, NULL, GetNumBase(op->val));
         } else if (!strcmp(op->key, "bus")) {
             if (open == FX2LP_SMBOpenDeviceVIDPID) {
-                fprintf(stderr, "FX2LP: wrong parameters: 'bus' shoud be paired with 'addr', but '%s' taken\n",
+                fprintf(stderr, "FX2LP: wrong parameters: 'bus' should be paired with 'addr', but '%s' taken\n",
                         op->key);
                 goto cleanup;
             }
@@ -574,7 +574,7 @@ static int FX2LP_Open(const char *device_ops)
             arg0 = strtoul(op->val, NULL, GetNumBase(op->val));
         } else if (!strcmp(op->key, "addr")) {
             if (open == FX2LP_SMBOpenDeviceVIDPID) {
-                fprintf(stderr, "FX2LP: wrong parameters: 'bus' shoud be paired with 'addr', but '%s' taken\n",
+                fprintf(stderr, "FX2LP: wrong parameters: 'bus' should be paired with 'addr', but '%s' taken\n",
                         op->key);
                 goto cleanup;
             }

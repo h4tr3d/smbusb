@@ -206,15 +206,15 @@ int GetNumBase(const char *numStr)
         return 10;
 
     // 0x0
-    if (len >= 3 && numStr[0] == 0 && (numStr[1] == 'x' || numStr[1] == 'X'))
+    if (len >= 3 && numStr[0] == '0' && (numStr[1] == 'x' || numStr[1] == 'X'))
         return 16;
 
     // 0b0
-    if (len >= 3 && numStr[0] == 0 && (numStr[1] == 'b' || numStr[1] == 'B'))
+    if (len >= 3 && numStr[0] == '0' && (numStr[1] == 'b' || numStr[1] == 'B'))
         return 2;
 
     // 00
-    if (len >= 2 && (numStr[0] == 0 && numStr[len - 1] != 'h'))
+    if (len >= 2 && (numStr[0] == '0' && numStr[len - 1] != 'h'))
         return 8;
 
     // 00h
