@@ -57,7 +57,7 @@
 #define SMB_GET_MRQ_PECS	0x55
 
 #define SMB_RESET_INTERFACE 0x61 	// sets stop, clears mrq_pecs, empties blockread temp buffer
-                                 
+
 // SMB Hacking and Discovery
 
 #define SMB_TEST_ADDRESS_ACK 0x90
@@ -68,8 +68,8 @@ BYTE pec_crc(BYTE crc, BYTE data) {
     BYTE i;
 
     data = crc ^ data;
-  
-    for ( i = 0; i < 8; i++ ) 
+
+    for ( i = 0; i < 8; i++ )
     {
         if (( data & 0x80 ) != 0 )
         {
@@ -102,26 +102,26 @@ void main() {
 
  dosud=FALSE;
  on=FALSE;
- 
+
  REVCTL = 0x03; // DYN_OUT=1, ENH_PKT=1
- 
+
  RENUMERATE_UNCOND();
 
  SETCPUFREQ(CLK_48M);
- sio0_init(57600); 
- 
+ sio0_init(57600);
+
  USE_USB_INTS();
- 
+
  ENABLE_SUDAV();
  ENABLE_USBRESET();
  ENABLE_HISPEED();
 
- TMOD = 0x01; 
- 
+ TMOD = 0x01;
+
  EA=1;
 
  ENABLE_TIMER0();
- TR0=1;  
+ TR0=1;
 
 
  while(TRUE) {
@@ -129,10 +129,10 @@ void main() {
  if (dosud) {
    handle_setupdata();
    dosud=FALSE;
- } 
+ }
 
  }
- 
+
 
 }
 
@@ -147,7 +147,7 @@ BOOL i2c_start() {
 	retry:
 		if (tries>=I2C_MAX_RETRIES) return FALSE;
 	        I2CS |= bmSTART;
-	        if ( I2CS & bmBERR ) {            
+	        if ( I2CS & bmBERR ) {
 		            delay(10);
 			    tries++;
 		            goto retry;
@@ -157,11 +157,11 @@ BOOL i2c_start() {
 }
 
 void i2c_restart() {
-	I2CS |= bmSTART; 
+	I2CS |= bmSTART;
 }
 
 void i2c_stop() {
-	
+
             I2CS |= bmSTOP;
 	    count=0;
             while  (I2CS&bmSTOP) {
@@ -177,7 +177,7 @@ void i2c_stop() {
 BOOL i2c_byteout(BYTE outb) {
 
 	I2DAT = outb;
-	
+
 	count=0;
 	while ( !(I2CS & bmDONE) ) {
 		if (count>I2C_TIMEOUT) {
@@ -185,8 +185,8 @@ BOOL i2c_byteout(BYTE outb) {
 			return FALSE;
 		}
 	}
-        if (I2CS & bmBERR) return FALSE;	
-        
+        if (I2CS & bmBERR) return FALSE;
+
         return (I2CS&bmACK);
 }
 
@@ -197,7 +197,7 @@ BYTE i2c_bytein(BOOL is_first, BOOL is_single, BOOL is_before_last, BOOL is_last
         if (is_single) {
 		I2CS |= bmLASTRD;
 	}
-	
+
 	if (is_first) {
 		BYTE discard = I2DAT;
 		count=0;
@@ -212,7 +212,7 @@ BYTE i2c_bytein(BOOL is_first, BOOL is_single, BOOL is_before_last, BOOL is_last
 
 	if (is_last) {
 		I2CS |= bmSTOP;
-	}	
+	}
 
         if (is_before_last) {
 		I2CS |= bmLASTRD;
@@ -240,12 +240,12 @@ BYTE i2c_bytein(BOOL is_first, BOOL is_single, BOOL is_before_last, BOOL is_last
 
 		}
 
-	}		
+	}
 
 	return b;
 }
 
-        
+
 BOOL handle_vendorcommand(BYTE cmd) {
 
  WORD smb_addr = SETUP_VALUE();
@@ -253,12 +253,12 @@ BOOL handle_vendorcommand(BYTE cmd) {
  WORD smb_len = SETUP_LENGTH();
  BYTE b,i=0,j=0,k=0,blocklen=0,rs=0,pec=0, rpec=0;
  BOOL ack=FALSE;
- 
+
  switch (cmd) {
     case SMB_ENABLE_PEC:
 	while (EP0CS&bmEPBUSY); // wait until ready
 	        EP0BCH=0;
-	        EP0BCL=0;		
+	        EP0BCL=0;
 		pec_enabled = (smb_addr>0);
 		if (!pec_enabled) {
 			mrq_pec = 0; rcv_pec=0;
@@ -269,7 +269,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 	while (EP0CS&bmEPBUSY); // wait until ready
 		*(EP0BUF) = 0x55; *(EP0BUF+1) = 0x53; 	*(EP0BUF+2) = 0x4D;
 	        EP0BCH=0;
-	        EP0BCL=3;		
+	        EP0BCL=3;
 		return TRUE;
 	break;
     case SMB_FIRMWARE_VERSION:
@@ -278,10 +278,10 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		*(EP0BUF+1) = VERSION_MINOR;
 		*(EP0BUF+2) = VERSION_REVISION;
 		EP0BCH=0;
-	        EP0BCL=3;		
+	        EP0BCL=3;
 		return TRUE;
 	break;
-    case SMB_SEND_BYTE:	
+    case SMB_SEND_BYTE:
 	while (EP0CS&bmEPBUSY); // wait until ready
 
 	if (!i2c_start()) return FALSE;
@@ -296,7 +296,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 	i2c_stop();
 
 	EP0BCH=0;
-	EP0BCL=0;		
+	EP0BCL=0;
 
 	return TRUE;
 
@@ -312,32 +312,32 @@ BOOL handle_vendorcommand(BYTE cmd) {
 	if (!i2c_byteout(smb_addr+1)) goto rbfail;
 
         if (pec_enabled) {
-		b = i2c_bytein(TRUE,FALSE,TRUE,FALSE); 
+		b = i2c_bytein(TRUE,FALSE,TRUE,FALSE);
 		pec = pec_crc(pec,smb_addr);
 		pec = pec_crc(pec,smb_cmd);
-		pec = pec_crc(pec,smb_addr+1);		
+		pec = pec_crc(pec,smb_addr+1);
 		pec = pec_crc(pec,b);
-		rpec = i2c_bytein(FALSE,FALSE,FALSE,TRUE); 
+		rpec = i2c_bytein(FALSE,FALSE,FALSE,TRUE);
 		if (rpec != pec) {
 			 EP0BCH=0;
-			 EP0BCL=0;		
+			 EP0BCL=0;
 			 pec_failed=TRUE;
   			 goto rbfail;
-		}		
+		}
 	} else {
-		b = i2c_bytein(TRUE,TRUE,FALSE,TRUE); 
+		b = i2c_bytein(TRUE,TRUE,FALSE,TRUE);
 	}
 
 	*EP0BUF = b;
 	 EP0BCH=0;
-	 EP0BCL=1;		
-	
+	 EP0BCL=1;
+
 	goto rbsuccess;
 
 	rbfail:
 	i2c_stop();
 	return FALSE;
-	
+
 	rbsuccess:
 	return TRUE;
 
@@ -355,16 +355,16 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		pec = pec_crc(pec, smb_addr);
 		pec = pec_crc(pec, smb_cmd);
 		pec = pec_crc(pec, *EP0BUF);
-		if (!i2c_byteout(pec)) goto wbfail;		
+		if (!i2c_byteout(pec)) goto wbfail;
 	}
 	i2c_stop();
-	
+
 	goto wbsuccess;
 
 	wbfail:
 	i2c_stop();
 	return FALSE;
-	
+
 	wbsuccess:
 	return TRUE;
 
@@ -383,7 +383,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		*EP0BUF = b;
 		pec = pec_crc(pec,smb_addr);
 		pec = pec_crc(pec,smb_cmd);
-		pec = pec_crc(pec,smb_addr+1);		
+		pec = pec_crc(pec,smb_addr+1);
 		pec = pec_crc(pec,b);
 		b = i2c_bytein(FALSE,FALSE,TRUE,FALSE);
 		*(EP0BUF+1) = b;
@@ -392,25 +392,25 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		if (rpec != pec) {
 			 EP0BCH=0;
 			 EP0BCL=0;
-			 pec_failed=TRUE;		
+			 pec_failed=TRUE;
  			 goto rwfail;
 		}
-	} else { 
+	} else {
 		b = i2c_bytein(TRUE,FALSE,TRUE,FALSE);
 		*EP0BUF = b;
 		b = i2c_bytein(FALSE,FALSE,FALSE,TRUE);
-		*(EP0BUF+1) = b;	
+		*(EP0BUF+1) = b;
 	}
 
         EP0BCH=0;
-        EP0BCL=2;		
-	
+        EP0BCL=2;
+
 	goto rwsuccess;
 
 	rwfail:
 	i2c_stop();
 	return FALSE;
-	
+
 	rwsuccess:
 	return TRUE;
 
@@ -428,18 +428,18 @@ BOOL handle_vendorcommand(BYTE cmd) {
 	if (pec_enabled) {
 		pec = pec_crc(pec,smb_addr);
 		pec = pec_crc(pec,smb_cmd);
-		pec = pec_crc(pec,*EP0BUF);		
-		pec = pec_crc(pec,*(EP0BUF+1));		
-		if (!i2c_byteout(pec)) goto wwfail;				
+		pec = pec_crc(pec,*EP0BUF);
+		pec = pec_crc(pec,*(EP0BUF+1));
+		if (!i2c_byteout(pec)) goto wwfail;
 	}
 	i2c_stop();
-	
+
 	goto wwsuccess;
 
 	wwfail:
 	i2c_stop();
 	return FALSE;
-	
+
 	wwsuccess:
 	return TRUE;
 
@@ -458,8 +458,8 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		blocklen = templen-tempptr >64 ? 64:templen-tempptr;
 		i=tempptr;
 		j=0;
-		while (j < blocklen) { 
-			*(EP0BUF+j) = temp[i];			
+		while (j < blocklen) {
+			*(EP0BUF+j) = temp[i];
 			i++; j++;
 		}
 		tempptr+=j;
@@ -471,7 +471,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 			templen=0; tempptr=0;
 		}
 		return TRUE;
-	} 
+	}
 
 	if (!i2c_start()) goto rlfail;
 	if (!i2c_byteout(smb_addr)) goto rlstopfail;
@@ -483,35 +483,35 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		pec = pec_crc(pec,smb_cmd);
 		pec = pec_crc(pec,smb_addr+1);
 	}
-	
+
 	// HW i2c on the FX2 needs prior knowledge of the last byte we want to read at least 2 bytes
 	// in advance. We don't have that with SMBus Block Reads
-	// 
+	//
 	// worst case scenario: the first read (block size) returns 1.
 	// we would've already needed to set LASTRD at this point
 	// workaround: always read the PEC byte
 
-	i=0; 
+	i=0;
 	blocklen=255;
 	while (i<blocklen) {
-		b = i2c_bytein(i==0,FALSE,i==blocklen-2,i==blocklen-1);				
-		if (i==0) { 	
+		b = i2c_bytein(i==0,FALSE,i==blocklen-2,i==blocklen-1);
+		if (i==0) {
 			if (b>0xFE || b==0) {
 				//not a valid block readable command
 				goto rlstopfail;
 			}
 			blocklen = b+2; //read the PEC byte always (+1 the blocksz, +1 the pec)
-		} 
+		}
 		if (pec_enabled && i<blocklen-1) pec = pec_crc(pec,b); // last byte is PEC, don't need to include that in crc
 		if (pec_enabled && i==blocklen-1) rpec = b; // but we can save it
 		if (i<blocklen-1) { // never need the PEC in the buffer
 			if (i<64) {
-        			*(EP0BUF+i)=b; 
+        			*(EP0BUF+i)=b;
 			} else {
 				temp[i-64] = b;
 			}
 		}
-		
+
 		i++;
 	}
 
@@ -523,24 +523,24 @@ BOOL handle_vendorcommand(BYTE cmd) {
 
 	if (pec_enabled) {
 		if (rpec != pec) {
-			 pec_failed=TRUE;	
+			 pec_failed=TRUE;
  			 goto rlfail;
-		}		
+		}
 	}
-	
+
 	EP0BCH=0;
-	EP0BCL=(blocklen-1)>64 ? 64 : blocklen-1;	
-	
+	EP0BCL=(blocklen-1)>64 ? 64 : blocklen-1;
+
 	goto rlsuccess;
 
 	rlstopfail:
 	i2c_stop();
 	rlfail:
 	EP0BCH=0;
-	EP0BCL=0;	
+	EP0BCL=0;
 
 	return FALSE;
-	
+
 	rlsuccess:
 	return TRUE;
 
@@ -553,10 +553,10 @@ BOOL handle_vendorcommand(BYTE cmd) {
 	if (templen>0 && count>BLOCK_SEQ_TIMEOUT) {
 		templen=0; tempptr=0;
 	}
-	
+
 	if (templen==0 && *EP0BUF >64) {		// when no SEQ write in progress and the write is too big to be completed in one req
-		templen=*EP0BUF;			// templen = blocksz 
-		tempptr=0;				
+		templen=*EP0BUF;			// templen = blocksz
+		tempptr=0;
 		// put the 63 bytes into the temp
 		while (tempptr<63) {                    // store the first 63 bytes in this req (max reqsz - blocksz byte)
 			temp[tempptr] = *(EP0BUF+1+tempptr);
@@ -564,7 +564,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		}
 		count=0;          			// clear timer counter
 		return TRUE;
-		
+
 	}
 	if (templen>0) {				// if in-progress SEQ write
 		if (tempptr < templen) {		// still data to be read
@@ -573,13 +573,13 @@ BOOL handle_vendorcommand(BYTE cmd) {
 			while (i<blocklen) {
 				temp[j] = *(EP0BUF+i);
 				i++; j++;
-			}		
-			tempptr+=i;			
+			}
+			tempptr+=i;
 		}
 		if (tempptr == templen) {	// we have all the data
 				if (!i2c_start()) goto wlfail;
 				if (!i2c_byteout(smb_addr)) goto wlfail;
-				if (!i2c_byteout(smb_cmd)) goto wlfail;	
+				if (!i2c_byteout(smb_cmd)) goto wlfail;
 				if (!i2c_byteout(templen)) goto wlfail;
 				if (pec_enabled) {
 					pec = pec_crc(pec,smb_addr);
@@ -595,23 +595,23 @@ BOOL handle_vendorcommand(BYTE cmd) {
 					i++;
 				}
 				if (pec_enabled) {
-					if (!i2c_byteout(pec)) goto wlfail;					
+					if (!i2c_byteout(pec)) goto wlfail;
 				}
 
 				i2c_stop();
 
 	                        tempptr=0; templen=0;	// we're done!
-				
+
 				goto wlsuccess;
 		} else {
 			return TRUE; // just got some data but not ready to send yet
 		}
 	}
-	
+
 
 	if (!i2c_start()) goto wlfail;
 	if (!i2c_byteout(smb_addr)) goto wlfail;
-	if (!i2c_byteout(smb_cmd)) goto wlfail;	
+	if (!i2c_byteout(smb_cmd)) goto wlfail;
 	if (!i2c_byteout(*EP0BUF)) goto wlfail;
 	if (pec_enabled) {
 		pec = pec_crc(pec,smb_addr);
@@ -629,35 +629,35 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		i++;
 	}
 	if (pec_enabled) {
-		if (!i2c_byteout(pec)) goto wlfail;					
+		if (!i2c_byteout(pec)) goto wlfail;
 	}
 
 	i2c_stop();
-	
+
 	goto wlsuccess;
 
 	wlfail:
 	i2c_stop();
 	return FALSE;
-	
+
 	wlsuccess:
 	return TRUE;
 
 	break;
-    
+
 
     case SMB_WRITE:
 		EP0BCL=0; // read from the host
 		while (EP0CS&bmEPBUSY); // wait for read to finish
 		if (smb_cmd & SMB_WRITE_CMD_START_FIRST){
 			if (pec_enabled) {
-				mrq_pec = 0; 
+				mrq_pec = 0;
 			}
 			if (!i2c_start()) goto wafail;
 		}
 		if (smb_cmd & SMB_WRITE_CMD_RESTART_FIRST){
-			i2c_restart();			
-		}	
+			i2c_restart();
+		}
 		i=0;
 		while (i<smb_addr) {
 			if (!i2c_byteout(*(EP0BUF+i))) goto wafail;
@@ -668,23 +668,23 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		}
 		if (smb_cmd & SMB_WRITE_CMD_STOP_AFTER) {
 			if (pec_enabled) {
-				 if (!i2c_byteout(mrq_pec)) goto wafail;			
+				 if (!i2c_byteout(mrq_pec)) goto wafail;
 			}
 			i2c_stop();
 		}
 
 		goto wasuccess;
-	    
+
 	    wafail:
 		i2c_stop();
 		return FALSE;
 	    wasuccess:
 		return TRUE;
 	    break;
-    case SMB_READ:	    
-	    while (EP0CS&bmEPBUSY); // wait until ready	
-		rs=smb_cmd; //read state	
-		i=0;					
+    case SMB_READ:
+	    while (EP0CS&bmEPBUSY); // wait until ready
+		rs=smb_cmd; //read state
+		i=0;
 		j=smb_addr;
 		if (pec_enabled && (rs & SMB_READ_CMD_LAST_READ)) {
 			j++; // inject read of the pec byte here
@@ -693,28 +693,28 @@ BOOL handle_vendorcommand(BYTE cmd) {
 			b = i2c_bytein(rs & SMB_READ_CMD_FIRST_READ,
 						 ((rs & SMB_READ_CMD_FIRST_READ) && (j==1)),
 						 ((rs & SMB_READ_CMD_LAST_READ) && (i==j-2)),
-						 ((rs & SMB_READ_CMD_LAST_READ) && (i==j-1)));			
+						 ((rs & SMB_READ_CMD_LAST_READ) && (i==j-1)));
 			if (pec_enabled) {
 				if ((rs & SMB_READ_CMD_LAST_READ) && (i==j-1)) {
-					rcv_pec = b;					
+					rcv_pec = b;
 				} else {
 					*(EP0BUF+i) = b;
-					mrq_pec = pec_crc(mrq_pec,b);					
+					mrq_pec = pec_crc(mrq_pec,b);
 
 				}
 			} else {
-				*(EP0BUF+i) = b;	
+				*(EP0BUF+i) = b;
 			}
-		
+
 			i++;
                         rs &= ~SMB_READ_CMD_FIRST_READ;
-			
+
 		}
 
 	    EP0BCH=0;
 	    EP0BCL=smb_addr;
 
-	    return TRUE;		
+	    return TRUE;
 
             break;
 
@@ -729,7 +729,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 	       EP0BCH=0;
  	       EP0BCL=1;
 
-	    return TRUE;	
+	    return TRUE;
 	    break;
      case 0x66:
 	    while (EP0CS&bmEPBUSY); // wait until ready
@@ -742,7 +742,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
  	       EP0BCL=64;
 
 	    return TRUE;
-	
+
 	break;
      case 0x67:
 	    while (EP0CS&bmEPBUSY); // wait until ready
@@ -754,7 +754,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
  	     EP0BCL=2;
 
 	    return TRUE;
-	
+
 	break;
      case SMB_GET_MRQ_PECS:
 	    while (EP0CS&bmEPBUSY); // wait until ready
@@ -765,11 +765,11 @@ BOOL handle_vendorcommand(BYTE cmd) {
  	     EP0BCL=2;
 
 	    return TRUE;
-		
+
 	break;
      case SMB_RESET_INTERFACE:
 	    while (EP0CS&bmEPBUSY); // wait until ready
-	    mrq_pec=0; rcv_pec=0; templen=0; tempptr=0; 
+	    mrq_pec=0; rcv_pec=0; templen=0; tempptr=0;
 	    i2c_stop();
 	    return TRUE;
 	break;
@@ -785,12 +785,12 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		}
     	       EP0BCH=0;
  	       EP0BCL=1;
-	    return TRUE;   				
+	    return TRUE;
 	    break;
 
      case SMB_TEST_COMMAND_ACK:
 		while (EP0CS&bmEPBUSY); // wait until ready
-		
+
 	        if (!i2c_start()) return FALSE;
 		if (!i2c_byteout(smb_addr)) goto tcaFail;
 		ack = (i2c_byteout(smb_cmd));
@@ -803,7 +803,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 		}
     	       EP0BCH=0;
  	       EP0BCL=1;
-	    return TRUE;   				
+	    return TRUE;
 	    break;
      case SMB_TEST_COMMAND_WRITE:
 		while (EP0CS&bmEPBUSY); // wait until ready
@@ -824,39 +824,42 @@ BOOL handle_vendorcommand(BYTE cmd) {
 
 		tcwOver:
 		i2c_stop();
-		
+
 		EP0BCH=0;
 		EP0BCL=1;
-		
-		return TRUE;   				
 
-	        
+		return TRUE;
+
+
 		break;
 
      default:
 		return FALSE; // unknown command
  }
-            
-}
-  
 
+}
+
+#if __SDCC_VERSION_MAJOR==4
+void timer0_isr() __interrupt (TF0_ISR) {
+#else
 void timer0_isr() __interrupt TF0_ISR {
- count++;
+#endif
+    count++;
 }
-
 
 // set *alt_ifc to the current alt interface for ifc
 BOOL handle_get_interface(BYTE ifc, BYTE* alt_ifc) {
  *alt_ifc=0;
  return TRUE;
 }
+
 // return TRUE if you set the interface requested
 // NOTE this function should reconfigure and reset the endpoints
 // according to the interface descriptors you provided.
-BOOL handle_set_interface(BYTE ifc,BYTE alt_ifc) {  
- //return ifc==0&&alt_ifc==0; 
+BOOL handle_set_interface(BYTE ifc,BYTE alt_ifc) {
+ //return ifc==0&&alt_ifc==0;
 // printf ( "Host wants to set interface: %d\n", alt_ifc );
- 
+
  return TRUE;
 }
 // handle getting and setting the configuration
@@ -864,29 +867,40 @@ BOOL handle_set_interface(BYTE ifc,BYTE alt_ifc) {
 // keep track of the config number and return the correct number
 // config numbers are set int the dscr file.
 volatile BYTE config=1;
-BYTE handle_get_configuration() { 
- return config; 
+BYTE handle_get_configuration() {
+ return config;
 }
 // return TRUE if you handle this request
 // NOTE changing config requires the device to reset all the endpoints
-BOOL handle_set_configuration(BYTE cfg) { 
+BOOL handle_set_configuration(BYTE cfg) {
 // printf ( "host wants config: %d\n" , cfg );
- config=cfg; 
+ config=cfg;
  return TRUE;
 }
 
-
+#if __SDCC_VERSION_MAJOR==4
+void sudav_isr() __interrupt (SUDAV_ISR) {
+#else
 void sudav_isr() __interrupt SUDAV_ISR {
- dosud=TRUE;
- CLEAR_SUDAV();
+#endif
+    dosud=TRUE;
+    CLEAR_SUDAV();
 }
 
+#if __SDCC_VERSION_MAJOR==4
+void usbreset_isr() __interrupt (USBRESET_ISR) {
+#else
 void usbreset_isr() __interrupt USBRESET_ISR {
- handle_hispeed(FALSE);
- CLEAR_USBRESET();
-}
-void hispeed_isr() __interrupt HISPEED_ISR {
- handle_hispeed(TRUE);
- CLEAR_HISPEED();
+#endif
+    handle_hispeed(FALSE);
+    CLEAR_USBRESET();
 }
 
+#if __SDCC_VERSION_MAJOR==4
+void hispeed_isr() __interrupt (HISPEED_ISR) {
+#else
+void hispeed_isr() __interrupt HISPEED_ISR {
+#endif
+    handle_hispeed(TRUE);
+    CLEAR_HISPEED();
+}

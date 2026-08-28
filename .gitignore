@@ -22,6 +22,8 @@ firmware/build/
 Makefile
 Makefile.in
 lib/libsmbusb.pc
+firmware/firmware.h
+lib/firmware.h
 autom4te.cache/
 tools/.deps/
 tools/.libs/
