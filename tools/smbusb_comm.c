@@ -219,6 +219,11 @@ int main(int argc, char **argv)
 			if ((strlen(block)/2>2) | forceBlockWrite) {
 				if (verbose) printf("Block-Writing %zu bytes to addr 0x%02x cmd 0x%02x\n",strlen(block)/2,opAddress,opCommand);
 				status = SMBWriteBlock(opAddress,opCommand,buf,strlen(block)/2);
+				if (status==strlen(block)/2) {
+					if (verbose) printf("OK, status = %d;\n", status);
+				} else if (status>=0 && status!=strlen(block)/2) {
+					printf(" (!) status = %d; (not equalled to data length of %zu bytes)\n", status, strlen(block)/2);
+				}
 			} else	if (strlen(block)/2==1) {
 				if (verbose) printf("Byte-Writing to addr 0x%02x cmd 0x%02x\n",opAddress,opCommand);
 				status = SMBWriteByte(opAddress,opCommand,buf[0]);
@@ -229,11 +234,11 @@ int main(int argc, char **argv)
 				status = SMBWriteWord(opAddress,opCommand,j);
 			}
 
-			if (status >=0) {
+			if (status >= 0) {
 				if (verbose) printf("OK\n");
 				exit(0);
 			} else {
-				printf("Error %d\n",status);
+				printf("Error %d\n", status);
 				exit(status);
 			}
 
