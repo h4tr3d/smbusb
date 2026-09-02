@@ -247,11 +247,11 @@ int writeRam(int address, unsigned int size, unsigned char *buf)
 }
 
 void printHeader() {
-
 	  printf("------------------------------------\n");
 	  printf("        smbusb_r2j240flasher\n");
  	  printf("------------------------------------\n");
 }
+
 void printUsage() {
 	  printHeader();
 	  printf("options:\n");
@@ -282,9 +282,8 @@ void printUsage() {
 	  printf("full2                                   =   10000-11FFF second half of full dump\n");
 	  printf("                                            Note: this is probably the boot rom and is unwritable\n");
 	  printf("                                                  full1 will be enough for most puproses\n");
-
-
 }
+
 void DumpHex(const void* data, size_t size) {
 	char ascii[17];
 	size_t i, j;
@@ -404,7 +403,7 @@ int main(int argc, char **argv)
 			opSize=0x10000;
 		} else if (strcmp(optarg,"full2")==0) {
 			opAddress=0x10000;
-			opSize=0x2000;
+			opSize=0x14000;
 		} else if (strcmp(optarg,"fw")==0) {
 			opAddress=FIRMWARE_ADDRESS;
 			opSize=FIRMWARE_SIZE;
