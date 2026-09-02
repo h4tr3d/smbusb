@@ -58,84 +58,80 @@ char* strsep(char** stringp, const char* delim)
 #define SCAN_COMMAND_WRITE 3
 
 void printHeader() {
-
-	  printf("------------------------------------\n");
-	  printf("             smbusb_scan\n");
- 	  printf("------------------------------------\n");
+    printf("------------------------------------\n");
+    printf("             smbusb_scan\n");
+    printf("------------------------------------\n");
 }
+
 void printUsage() {
-	  printHeader();
-	  printf("options:\n");
-      printf("--device=<device_uri>                  = use given device for SMBus access: fx2lp, i2cdev\n"
-             "      <device_uri> contain:\n"
-             "        <schema>://<device_definition>\n"
-             "      Example:\n"
-             "        i2cdev:///dev/i2c-7\n"
-             "        i2c:///dev/i2c-7\n"
-             "        fx2lp://vid=0x04b4,pid=0x8613\n");
-	  printf("--address                , -a                  =   scan for address ACK (START, ADDR, STOP)\n");
-	  printf("--command <addr>         , -c <addr>           =   scan for command ACK (START, ADDR, CMD, STOP)\n");
-	  printf("--command-write <addr>   , -w <addr>           =   probe command writability for byte, word, block or more\n");
-	  printf("--begin=<#>              , -b <#>              =   address or command to start scan at\n");
-	  printf("--end=<#>                , -e <#>              =   address or command to end scan at\n");
-	  printf("--skip=<#,#,...>         , -s <#,#,...>        =   comma delimited list of HEX addresses or commands to skip during scan\n");
-	  printf("\n<addr> is always the read address in HEX\n");
+    printHeader();
+    printf("options:\n");
+    printf("--device=<device_uri>                  = use given device for SMBus access: fx2lp, i2cdev\n"
+            "      <device_uri> contain:\n"
+            "        <schema>://<device_definition>\n"
+            "      Example:\n"
+            "        i2cdev:///dev/i2c-7\n"
+            "        i2c:///dev/i2c-7\n"
+            "        fx2lp://vid=0x04b4,pid=0x8613\n");
+    printf("--address                , -a                  =   scan for address ACK (START, ADDR, STOP)\n");
+    printf("--command <addr>         , -c <addr>           =   scan for command ACK (START, ADDR, CMD, STOP)\n");
+    printf("--command-write <addr>   , -w <addr>           =   probe command writability for byte, word, block or more\n");
+    printf("--begin=<#>              , -b <#>              =   address or command to start scan at\n");
+    printf("--end=<#>                , -e <#>              =   address or command to end scan at\n");
+    printf("--skip=<#,#,...>         , -s <#,#,...>        =   comma delimited list of HEX addresses or commands to skip during scan\n");
+    printf("\n<addr> is always the read address in HEX\n");
 }
 
 void printSkipMap(int start, int end, unsigned char skipMap[]) {
-	int i;
-	char haveSkip=0;
+    int i;
+    char haveSkip=0;
 
-	printf("Scan range: %02x - %02x\n",start,end);
-	printf("Skipping: ");
+    printf("Scan range: %02x - %02x\n",start,end);
+    printf("Skipping: ");
 
-	for (i=0;i<256;i++) {
-		if (skipMap[i] == 255) {
-			printf("%x ",i);
-			haveSkip=1;
-		}
-	}
-	if (haveSkip==0) printf("None");
+    for (i=0;i<256;i++) {
+        if (skipMap[i] == 255) {
+            printf("%x ",i);
+            haveSkip=1;
+        }
+    }
+    if (haveSkip==0) printf("None");
 
-	printf("\n------------------------------------\n");
+    printf("\n------------------------------------\n");
 }
-
 
 int main(int argc, char **argv)
 {
-	unsigned char skipMap[256] = {0};
-	int address=0;
-	static int scanMode=0;
+    unsigned char skipMap[256] = {0};
+    int address=0;
+    static int scanMode=0;
 
-	char didAck=0;
-	int start=0;
-	int end=0xFF;
+    bool didAck = false;
+    int start=0;
+    int end=0xFF;
 
-	int status;
-	int c,i;
-	unsigned char *token;
+    int status;
+    int c,i;
+    unsigned char *token;
 
     const char *device = "fx2lp://vid=0x04b4,pid=0x8613";
 
-	if (argc==1) {
-		 printUsage();
-		 exit(1);
-	}
+    if (argc==1) {
+         printUsage();
+         exit(1);
+    }
 
-	while (1)
-	{
-		static struct option long_options[] =
-            {
-              {"device", required_argument, 0, 50},
-	          {"address", no_argument,       0, 'a'},
-	          {"command", required_argument,       0, 'c'},
-	 	  {"command-write", required_argument, 0,'w'},
-	 	  {"begin", required_argument, 0,'b'},
-	 	  {"end", required_argument, 0,'e'},
-
-	          {"skip",  required_argument, 0, 's'},
-
-	          {0, 0, 0, 0}
+    while (1)
+    {
+        static struct option long_options[] = {
+            {"device", required_argument, 0, 50},
+            {"address", no_argument,       0, 'a'},
+            {"command", required_argument,       0, 'c'},
+            {"command-write", required_argument, 0,'w'},
+            {"begin", required_argument, 0,'b'},
+            {"end", required_argument, 0,'e'},
+            {"skip",  required_argument, 0, 's'},
+            {0, 0, 0, 0}
         };
 
       int option_index = 0;
@@ -154,117 +150,109 @@ int main(int argc, char **argv)
         case 50:
             device = optarg;
             break;
-	case 'a':
-		scanMode = SCAN_ADDRESS;
-		break;
-	case 'c':
-		scanMode = SCAN_COMMAND;
-		address = strtol(optarg,NULL,16);
-		break;
-	case 'w':
-		scanMode = SCAN_COMMAND_WRITE;
-		address = strtol(optarg,NULL,16);
-		break;
-
+        case 'a':
+            scanMode = SCAN_ADDRESS;
+            break;
+        case 'c':
+            scanMode = SCAN_COMMAND;
+            address = strtol(optarg,NULL,16);
+            break;
+        case 'w':
+            scanMode = SCAN_COMMAND_WRITE;
+            address = strtol(optarg,NULL,16);
+            break;
         case 's':
-	     while ((token = strsep(&optarg, ",")) != NULL)
-		skipMap[strtol(token,NULL,16)] = 0xFF;
-          break;
-
-	case 'b':
-		start=strtol(optarg,NULL,16);
-	  break;
-	case 'e':
-		end=strtol(optarg,NULL,16);
-	  break;
-	case 'h':
+            while ((token = strsep(&optarg, ",")) != NULL)
+                skipMap[strtol(token,NULL,16)] = 0xFF;
+            break;
+        case 'b':
+            start=strtol(optarg,NULL,16);
+            break;
+        case 'e':
+            end=strtol(optarg,NULL,16);
+            break;
+        case 'h':
         case '?':
-		printUsage();
-		exit(0);
-          break;
+            printUsage();
+            exit(0);
+            break;
         default:
-	  abort;
+            abort;
         }
     }
 
-	printHeader();
+    printHeader();
 
     if ((status = SMBOpenDevice(device)) >= 0) {
-		printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
-	} else {
-		printf("Error: %s\n",SMBGetErrorString(status));
-		exit(0);
-	}
+        printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
+    } else {
+        printf("Error: %s\n",SMBGetErrorString(status));
+        exit(0);
+    }
 
-	switch (scanMode) {
-		case SCAN_ADDRESS:
-			printf("Scanning for addresses..\n");
-			skipMap[0xA0] = 0xFF; 	// reserved addresses belong to the FX2 config eeprom
-			skipMap[0xA1] = 0xFF;   // messing with it like this can hang the device
-			printSkipMap(start,end,skipMap);
+    switch (scanMode) {
+        case SCAN_ADDRESS:
+            printf("Scanning for addresses..\n");
+            // works and shows bus is not blocked
+            //skipMap[0xA0] = 0xFF; 	// reserved addresses belong to the FX2 config eeprom
+            skipMap[0xA1] = 0xFF;   // messing with it like this can hang the device
+            printSkipMap(start,end,skipMap);
 
-			for(i=start;i<=end;i++) {
-				if (skipMap[i] != 0xFF) {
-					status = SMBTestAddressACK(i);
-					if (status< 0) printf("[%x] ERROR: %d\n",i,status);
-					if (status == 0xFF)  printf("[%x] ACK\n",i);
-				}
-			}
-
-			break;
-		case SCAN_COMMAND:
-			printf("Scanning for commands..\n");
-			printSkipMap(start,end,skipMap);
-			for(i=start;i<=end;i++) {
-				if (skipMap[i] != 0xFF) {
-					status = SMBTestCommandACK(address,i);
-					if (status< 0) printf("[%x] ERROR: %d\n",i,status);
-					if (status ==0xFF)  printf("[%x] ACK\n",i);
-				}
-			}
-
-
-
-			break;
-		case SCAN_COMMAND_WRITE:
-			printf("Scanning for command writability..\n");
-			printSkipMap(start,end,skipMap);
-			for(i=start;i<=end;i++) {
-				if (skipMap[i] != 0xFF) {
-					status = SMBTestCommandWrite(address,i);
-					if (status< 0) {
-						 printf("[%x] ERROR: %d\n",i,status);
-					} else {
-		                        	if (status>0) {
-							didAck=1;
-							printf("[%x] ACK",i);
-						}
-						if (status>1) {
-							printf(", Byte writable");
-						}
-						if (status>2) {
-							printf(", Word writable");
-						}
-						if (status>3) {
-							printf(", Block writable");
-						}
-						if (status>4) {
-							printf(", >Block writable");
-						}
-					}
-					if (didAck) {
-						printf("\n");
-						didAck=0;
-					}
-
-				}
-			}
-
-			break;
-		default:
-			printUsage();
-			exit(1);
-
-	}
+            for(i=start;i<=end;i++) {
+                if (skipMap[i] != 0xFF) {
+                    status = SMBTestAddressACK(i);
+                    if (status< 0) printf("[%x] ERROR: %d\n",i,status);
+                    if (status == 0xFF)  printf("[%x] ACK\n",i);
+                }
+            }
+            break;
+        case SCAN_COMMAND:
+            printf("Scanning for commands..\n");
+            printSkipMap(start,end,skipMap);
+            for(i=start;i<=end;i++) {
+                if (skipMap[i] != 0xFF) {
+                    status = SMBTestCommandACK(address,i);
+                    if (status< 0) printf("[%x] ERROR: %d\n",i,status);
+                    if (status ==0xFF)  printf("[%x] ACK\n",i);
+                }
+            }
+            break;
+        case SCAN_COMMAND_WRITE:
+            printf("Scanning for command writability..\n");
+            printSkipMap(start,end,skipMap);
+            for(i=start;i<=end;i++) {
+                if (skipMap[i] != 0xFF) {
+                    status = SMBTestCommandWrite(address,i);
+                    if (status< 0) {
+                         printf("[%x] ERROR: %d\n",i,status);
+                    } else {
+                        if (status>0) {
+                            didAck = true;
+                            printf("[%x] ACK",i);
+                        }
+                        if (status>1) {
+                            printf(", Byte writable");
+                        }
+                        if (status>2) {
+                            printf(", Word writable");
+                        }
+                        if (status>3) {
+                            printf(", Block writable");
+                        }
+                        if (status>4) {
+                            printf(", >Block writable");
+                        }
+                    }
+                    if (didAck) {
+                        printf("\n");
+                        didAck = false;
+                    }
+                }
+            }
+            break;
+        default:
+            printUsage();
+            exit(1);
+    }
 
 }

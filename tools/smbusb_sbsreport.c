@@ -32,6 +32,8 @@
 
 #include "libsmbusb.h"
 
+#define ADDR 0x16
+
 typedef struct {
     unsigned char unknown_0[4];
     unsigned short cell_voltage[4];
@@ -99,66 +101,66 @@ int main(int argc, char*argv[])
 
 
 	memset(tempStr,0,256);
-	if (SMBReadBlock(0x16,0x20,tempStr) <=0) strcpy(tempStr,"ERROR");
+	if (SMBReadBlock(ADDR, 0x20,tempStr) <=0) strcpy(tempStr,"ERROR");
 
 	printf("Manufacturer Name:          %s\n",tempStr);
 
 	memset(tempStr,0,256);
-	if (SMBReadBlock(0x16,0x21,tempStr) <=0) strcpy(tempStr,"ERROR");
+	if (SMBReadBlock(ADDR, 0x21,tempStr) <=0) strcpy(tempStr,"ERROR");
 	printf("Device Name:                %s\n",tempStr);
 
 	memset(tempStr,0,256);
-	if (SMBReadBlock(0x16,0x22,tempStr) <=0) strcpy(tempStr,"ERROR");
+	if (SMBReadBlock(ADDR, 0x22,tempStr) <=0) strcpy(tempStr,"ERROR");
 	printf("Device Chemistry:           %s\n",tempStr);
 
-	printf("Serial Number:              %u\n",SMBReadWord(0x16,0x1c));
+	printf("Serial Number:              %u\n",SMBReadWord(ADDR, 0x1c));
 
-	tempWord = SMBReadWord(0x16,0x1b);
-	printf("Manufacture Date:	    %u.%02u.%02u\n",1980+(tempWord>>9),
+	tempWord = SMBReadWord(ADDR, 0x1b);
+	printf("Manufacture Date:           %u.%02u.%02u\n",1980+(tempWord>>9),
 						     	tempWord>>5&0xF,
 							tempWord&0x1F);
 
 	printf("\n");
-	printf("Manufacturer Access:        %04x\n",SMBReadWord(0x16,0x00));
+	printf("Manufacturer Access:        %04x\n",SMBReadWord(ADDR, 0x00));
 
-	printf("Remaining Capacity Alarm:   %u mAh(/10mWh)\n",SMBReadWord(0x16,0x01));
+	printf("Remaining Capacity Alarm:   %u mAh(/10mWh)\n",SMBReadWord(ADDR, 0x01));
 
-	printf("Remaining Time Alarm:       %u min\n",SMBReadWord(0x16,0x02));
+	printf("Remaining Time Alarm:       %u min\n",SMBReadWord(ADDR, 0x02));
 
-	printf("Battery Mode:               %04x\n",SMBReadWord(0x16,0x03));
+	printf("Battery Mode:               %04x\n",SMBReadWord(ADDR, 0x03));
 
 
-	printf("At Rate:                    %d mAh(/10mWh)\n",SMBReadWord(0x16,0x04));
+	printf("At Rate:                    %d mAh(/10mWh)\n",SMBReadWord(ADDR, 0x04));
 
-	printf("At Rate Time To Full:       %u min\n",SMBReadWord(0x16,0x05));
-	printf("At Rate Time To Empty:      %u min\n",SMBReadWord(0x16,0x06));
+	printf("At Rate Time To Full:       %u min\n",SMBReadWord(ADDR, 0x05));
+	printf("At Rate Time To Empty:      %u min\n",SMBReadWord(ADDR, 0x06));
 
-	printf("At Rate OK:                 %u\n",SMBReadWord(0x16,0x07));
+	printf("At Rate OK:                 %u\n",SMBReadWord(ADDR, 0x07));
 
-	printf("Temperature:                %02.02f degC\n",(float)((SMBReadWord(0x16,0x08)*0.1)-273.15)); // unit: 0.1Kelvin
+	printf("Temperature:                %02.02f degC\n",(float)((SMBReadWord(ADDR, 0x08)*0.1)-273.15)); // unit: 0.1Kelvin
 
-	printf("Voltage:                    %u mV\n",SMBReadWord(0x16,0x09));
-	printf("Current:                    %d mA\n", (int16_t)SMBReadWord(0x16, 0x0a));
-	printf("Average Current:            %d mA\n", (int16_t)SMBReadWord(0x16, 0x0b));
-	printf("Max Error:                  %u %%\n",SMBReadWord(0x16,0x0c));
-	printf("Relative State Of Charge    %u %%\n",SMBReadWord(0x16,0x0d));
-	printf("Absolute State Of Charge    %u %%\n",SMBReadWord(0x16,0x0e));
-	printf("Remaining Capacity:         %u mAh(/10mWh)\n",SMBReadWord(0x16,0x0f));
-	printf("Full Charge Capacity:       %u mAh(/10mWh)\n",SMBReadWord(0x16,0x10));
-	printf("Run Time To Empty:          %u min\n",SMBReadWord(0x16,0x11));
-	printf("Average Time To Empty:      %u min\n",SMBReadWord(0x16,0x12));
-	printf("Average Time To Full:       %u min\n",SMBReadWord(0x16,0x13));
-	printf("Charging Current:           %u mA\n",SMBReadWord(0x16,0x14));
-	printf("Charging Voltage:           %u mV\n",SMBReadWord(0x16,0x15));
-	printf("Battery Status:             %04x\n",SMBReadWord(0x16,0x16));
-	printf("Cycle Count:                %u\n",SMBReadWord(0x16,0x17));
-	printf("Design Capacity:            %u mAh(/10mWh)\n",SMBReadWord(0x16,0x18));
-	printf("Design Voltage:             %u mV\n",SMBReadWord(0x16,0x19));
-	printf("Specification Info:         %04x\n",SMBReadWord(0x16,0x1a));
+	printf("Voltage:                    %u mV\n",SMBReadWord(ADDR, 0x09));
+	printf("Current:                    %d mA\n", (int16_t)SMBReadWord(ADDR, 0x0a));
+	printf("Average Current:            %d mA\n", (int16_t)SMBReadWord(ADDR, 0x0b));
+	printf("Max Error:                  %u %%\n",SMBReadWord(ADDR, 0x0c));
+	printf("Relative State Of Charge    %u %%\n",SMBReadWord(ADDR, 0x0d));
+	printf("Absolute State Of Charge    %u %%\n",SMBReadWord(ADDR, 0x0e));
+	printf("Remaining Capacity:         %u mAh(/10mWh)\n",SMBReadWord(ADDR, 0x0f));
+	printf("Full Charge Capacity:       %u mAh(/10mWh)\n",SMBReadWord(ADDR, 0x10));
+	printf("Run Time To Empty:          %u min\n",SMBReadWord(ADDR, 0x11));
+	printf("Average Time To Empty:      %u min\n",SMBReadWord(ADDR, 0x12));
+	printf("Average Time To Full:       %u min\n",SMBReadWord(ADDR, 0x13));
+	printf("Charging Current:           %u mA\n",SMBReadWord(ADDR, 0x14));
+	printf("Charging Voltage:           %u mV\n",SMBReadWord(ADDR, 0x15));
+	printf("Battery Status:             %04x\n",SMBReadWord(ADDR, 0x16));
+	printf("Cycle Count:                %u\n",SMBReadWord(ADDR, 0x17));
+	printf("Design Capacity:            %u mAh(/10mWh)\n",SMBReadWord(ADDR, 0x18));
+	printf("Design Voltage:             %u mV\n",SMBReadWord(ADDR, 0x19));
+	printf("Specification Info:         %04x\n",SMBReadWord(ADDR, 0x1a));
 
-	memset(block, 0, 256);
-    size = SMBReadBlock(0x16, 0x23, block);
-	if (size < sizeof(lenovo_data_t)) {
+    memset(block, 0, 256);
+    size = SMBReadBlock(ADDR, 0x23, block);
+    if (size < sizeof(lenovo_data_t)) {
         printf("Manufacturer Data: ");
         for (i = 0; i < size; i++) {
             printf("%02x ", block[i]);
