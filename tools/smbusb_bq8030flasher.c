@@ -114,7 +114,7 @@ int readEepromBlock(unsigned char blockNr, unsigned char* buf) {
 	int status,i;
 
 	status=SMBWriteWord(0x16,CMD_SET_EEPROM_ADDRESS,EEPROM_BASE_ADDR+(blockNr*32));
-	if (status <0) return -1;
+	if (status <0) return status;
 
 	status=SMBReadBlock(0x16,CMD_READ_EEPROM_BLOCK,buf);
 
