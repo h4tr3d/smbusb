@@ -1,15 +1,7 @@
-#include <string.h>
-#include <stdio.h>
-
 #include <fx2ints.h>
-#include <fx2regs.h>
 #include <fx2macros.h>
 #include <autovector.h>
 #include <setupdat.h>
-#include <i2c.h>
-#include <serial.h>
-#include <delay.h>
-#include <eputils.h>
 
 #define VERSION_MAJOR 1
 #define VERSION_MINOR 0
@@ -96,7 +88,7 @@ volatile __xdata BYTE temp[192];
 volatile __xdata WORD tempptr=0,templen=0;
 volatile __xdata BYTE mrq_pec=0,rcv_pec=0;
 
-void main() {
+void main(void) {
 
  REVCTL = 0;
 
@@ -108,7 +100,7 @@ void main() {
  RENUMERATE_UNCOND();
 
  SETCPUFREQ(CLK_48M);
- sio0_init(57600);
+ //sio0_init(57600);
 
  USE_USB_INTS();
 
@@ -136,12 +128,12 @@ void main() {
 
 }
 
-BOOL handle_get_descriptor() {
+BOOL handle_get_descriptor(void) {
   return FALSE;
 }
 
 
-BOOL i2c_start() {
+BOOL i2c_start(void) {
 	WORD tries = 0;
 
 	retry:
@@ -156,11 +148,11 @@ BOOL i2c_start() {
 		return TRUE;
 }
 
-void i2c_restart() {
+void i2c_restart(void) {
 	I2CS |= bmSTART;
 }
 
-void i2c_stop() {
+void i2c_stop(void) {
 
             I2CS |= bmSTOP;
 	    count=0;
@@ -840,7 +832,7 @@ BOOL handle_vendorcommand(BYTE cmd) {
 }
 
 #if __SDCC_VERSION_MAJOR==4
-void timer0_isr() __interrupt (TF0_ISR) {
+void timer0_isr(void) __interrupt (TF0_ISR) {
 #else
 void timer0_isr() __interrupt TF0_ISR {
 #endif
@@ -862,14 +854,16 @@ BOOL handle_set_interface(BYTE ifc,BYTE alt_ifc) {
 
  return TRUE;
 }
+
 // handle getting and setting the configuration
 // 0 is the default.  If you support more than one config
 // keep track of the config number and return the correct number
 // config numbers are set int the dscr file.
 volatile BYTE config=1;
-BYTE handle_get_configuration() {
+BYTE handle_get_configuration(void) {
  return config;
 }
+
 // return TRUE if you handle this request
 // NOTE changing config requires the device to reset all the endpoints
 BOOL handle_set_configuration(BYTE cfg) {
@@ -879,7 +873,7 @@ BOOL handle_set_configuration(BYTE cfg) {
 }
 
 #if __SDCC_VERSION_MAJOR==4
-void sudav_isr() __interrupt (SUDAV_ISR) {
+void sudav_isr(void) __interrupt (SUDAV_ISR) {
 #else
 void sudav_isr() __interrupt SUDAV_ISR {
 #endif
@@ -888,7 +882,7 @@ void sudav_isr() __interrupt SUDAV_ISR {
 }
 
 #if __SDCC_VERSION_MAJOR==4
-void usbreset_isr() __interrupt (USBRESET_ISR) {
+void usbreset_isr(void) __interrupt (USBRESET_ISR) {
 #else
 void usbreset_isr() __interrupt USBRESET_ISR {
 #endif
@@ -897,7 +891,7 @@ void usbreset_isr() __interrupt USBRESET_ISR {
 }
 
 #if __SDCC_VERSION_MAJOR==4
-void hispeed_isr() __interrupt (HISPEED_ISR) {
+void hispeed_isr(void) __interrupt (HISPEED_ISR) {
 #else
 void hispeed_isr() __interrupt HISPEED_ISR {
 #endif
