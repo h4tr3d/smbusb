@@ -396,7 +396,7 @@ int main(int argc, char **argv)
 		if (status >= 0) {
 			printf("Done!\n");
 		} else {
-			printf("ERROR! Error code: %d\n", SMBGetErrorString(status));
+			printf("ERROR! Error code: %s\n", SMBGetErrorString(status));
 			exit(0);
 		}
 
@@ -440,7 +440,7 @@ int main(int argc, char **argv)
 		if (status >= 0) {
 			printf("Done!\n");
 		} else {
-			printf("ERROR! Error code: %d\n", SMBGetErrorString(status));
+			printf("ERROR! Error code: %s\n", SMBGetErrorString(status));
 			exit(0);
 		}
 	}
