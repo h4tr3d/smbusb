@@ -1,8 +1,7 @@
-#include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
 
-#include "libsmbusb.h"
+#include "libusb.h"
 #include "smbusb_priv.h"
 
 extern struct SMBDriver smbusb_fx2lp_driver;
@@ -48,7 +47,6 @@ int SMBOpenDevice(const char *device_uri)
 
     return status;
 }
-
 
 void SMBCloseDevice(void)
 {
@@ -199,22 +197,21 @@ void OptDictRelease(struct OptDict *dict)
     dict->count = 0;
 }
 
-int GetNumBase(const char *numStr)
-{
+int GetNumBase(const char *numStr) {
     size_t len = strlen(numStr);
     if (!len)
         return 10;
 
     // 0x0
-    if (len >= 3 && numStr[0] == 0 && (numStr[1] == 'x' || numStr[1] == 'X'))
+    if (len >= 3 && numStr[0] == '0' && (numStr[1] == 'x' || numStr[1] == 'X'))
         return 16;
 
     // 0b0
-    if (len >= 3 && numStr[0] == 0 && (numStr[1] == 'b' || numStr[1] == 'B'))
+    if (len >= 3 && numStr[0] == '0' && (numStr[1] == 'b' || numStr[1] == 'B'))
         return 2;
 
     // 00
-    if (len >= 2 && (numStr[0] == 0 && numStr[len - 1] != 'h'))
+    if (len >= 2 && (numStr[0] == '0' && numStr[len - 1] != 'h'))
         return 8;
 
     // 00h
@@ -222,4 +219,43 @@ int GetNumBase(const char *numStr)
         return 16;
 
     return 10;
+}
+
+const char* SMBGetErrorString(int errorCode) {
+    char* errorMsgBuf = malloc(128);
+    switch (errorCode) {
+        case LIBUSB_ERROR_INVALID_PARAM:
+            return "libusb error: Invalid parameter";
+        case LIBUSB_ERROR_ACCESS:
+            return "libusb error: Access denied (insufficient permissions?)";
+        case LIBUSB_ERROR_NO_DEVICE:
+            return "libusb error: No such device (it may have been disconnected)";
+        case LIBUSB_ERROR_NOT_FOUND:
+            return "libusb error: Entity not found";
+        case LIBUSB_ERROR_BUSY:
+            return "libusb error: Resource busy";
+        case LIBUSB_ERROR_TIMEOUT:
+            return "libusb error: Operation timed out";
+        case LIBUSB_ERROR_OVERFLOW:
+            return "libusb error: Overflow";
+        case LIBUSB_ERROR_PIPE:
+            return "libusb error: Pipe error";
+        case LIBUSB_ERROR_INTERRUPTED:
+            return "libusb error: System call interrupted (perhaps due to signal)";
+        case LIBUSB_ERROR_NO_MEM:
+            return "libusb error: Insufficient memory";
+        case LIBUSB_ERROR_NOT_SUPPORTED:
+            return "libusb error: Operation not supported or unimplemented on this platform";
+        case LIBUSB_ERROR_OTHER:
+            return "libusb error: Other error";
+        case ERR_DEVICE_OPEN:
+            return "Unable to open device. (insufficient permissions? connection issue?)";
+        case ERR_ALREADY_OPEN:
+            return "Device already in use";
+        case ERR_CLAIM_INTERFACE:
+            return "Unable to claim interface (insufficient permissions?)";
+        default:
+            sprintf(errorMsgBuf,"Unknown libusb error code (%d)",errorCode);
+            return (const char*)errorMsgBuf;
+    }
 }

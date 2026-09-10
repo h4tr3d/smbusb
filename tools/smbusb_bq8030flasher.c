@@ -55,7 +55,7 @@
 
 #define PROGRAM_BLOCK_COUNT 768
 #define EEPROM_BLOCK_COUNT 64
-#define EEPROM_RESERVED_BYTES 32
+#define EEPROM_RESERVED_BYTES 64
 
 void eraseProgramFlash() {
 	SMBWriteWord(0x16,CMD_ERASE_PROGRAM_FLASH,DATA_ERASE_CONFIRM);
@@ -77,9 +77,9 @@ int readProgramBlock(int blockNr, unsigned char* buf) {
 
 	status=SMBWriteBlock(0x16,CMD_SET_PROGRAM_BLOCK_ADDRESS,setAddr,3);
 	if (status != 3) return -1;
-	
+
 	status=SMBReadBlock(0x16,CMD_READ_PROGRAM_BLOCK,buf);
-	
+
 	return status;
 }
 
@@ -92,31 +92,32 @@ int writeProgramBlock(int blockNr, unsigned char* buf) {
 	memcpy(block+2,buf,0x60);
 
         status = SMBWriteBlock(0x16,CMD_WRITE_PROGRAM_BLOCK,block,0x62);
-	usleep(2000);	
-	return status-2;
+	usleep(200000);
+
+	return (status > 0 ? status-2 : status);
 }
 
 int writeEepromBlock(unsigned char blockNr, unsigned char* buf) {
 	int status;
 	unsigned char block[33];
-	
+
 	block[0]=blockNr;
 	memcpy(block+1,buf,32);
 
         status = SMBWriteBlock(0x16,CMD_WRITE_EEPROM_BLOCK,block,33);
-	usleep(2000);	
-	return status-1;
+	usleep(2000);
+	return (status > 0 ? status-1 : status);
 }
 
 
 int readEepromBlock(unsigned char blockNr, unsigned char* buf) {
 	int status,i;
 
-	status=SMBWriteWord(0x16,CMD_SET_EEPROM_ADDRESS,EEPROM_BASE_ADDR+(blockNr*32)); 
-	if (status <0) return -1;
-	
+	status=SMBWriteWord(0x16,CMD_SET_EEPROM_ADDRESS,EEPROM_BASE_ADDR+(blockNr*32));
+	if (status <0) return status;
+
 	status=SMBReadBlock(0x16,CMD_READ_EEPROM_BLOCK,buf);
-	
+
 	return status;
 
 }
@@ -147,7 +148,7 @@ void printUsage() {
 }
 
 int main(int argc, char **argv)
-{                       
+{
 	char *programIn = NULL;
 	char *programOut= NULL;
 	char *eepromIn= NULL;
@@ -162,6 +163,7 @@ int main(int argc, char **argv)
 
 	int status;
 	int i,j;
+
 	FILE *outFile;
 	FILE *inFile;
 
@@ -179,13 +181,13 @@ int main(int argc, char **argv)
               {"device", required_argument, 0, 50},
 	          {"confirm-delete", no_argument,       &confirmDelete, 1},
 	          {"no-verify", no_argument,       &noVerify, 1},
-	 	  {"no-pec", no_argument,       &noPec, 1},		
+	 	  {"no-pec", no_argument,       &noPec, 1},
 	          {"execute",    no_argument, &execute,1},
 
 	          {"save-program",  required_argument, 0, 'p'},
 	          {"save-eeprom",  required_argument, 0, 'e'},
-	          {"flash-program",    required_argument, 0, 'w'},
-	          {"flash-eeprom",    required_argument, 0, 'f'},
+	          {"flash-program",    required_argument, 0, 'f'},
+	          {"flash-eeprom",    required_argument, 0, 'w'},
 
 	          {0, 0, 0, 0}
         };
@@ -216,7 +218,7 @@ int main(int argc, char **argv)
           break;
 
         case 'f':
-          	programIn=optarg;	
+          	programIn=optarg;
           break;
 
         case 'w':
@@ -232,7 +234,7 @@ int main(int argc, char **argv)
         }
     }
 
-	printHeader();	
+	printHeader();
 
 	if ((programOut != NULL | eepromOut != NULL) & (programIn != NULL | eepromIn != NULL)) {
 		printf("Write and read during the same run is not supported!\n");
@@ -242,7 +244,7 @@ int main(int argc, char **argv)
     if ((status = SMBOpenDevice(device)) >= 0) {
 		printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
 	} else {
-		printf("Error Opening SMBusb: libusb error %d\n",status);
+		printf("Error: %s\n",SMBGetErrorString(status));
 		exit(0);
 	}
 
@@ -259,9 +261,9 @@ int main(int argc, char **argv)
 	status = SMBReadBlock(0x16,CMD_SBS_CHEMISTRY,block);
 
 	if (status == 4) {
-		printf("Error communicating with the Boot ROM.\nChip is running firmware\n");		
+		printf("Error communicating with the Boot ROM.\nChip is running firmware\n");
 		printf("Note that there's no universal way to enter the Boot ROM on a programmed chip.\n");
-		printf("The command(s) and password(s) vary by make and model of the pack.\n");	
+		printf("The command(s) and password(s) vary by make and model of the pack.\n");
 		exit(1);
 	}
 
@@ -289,7 +291,7 @@ int main(int argc, char **argv)
 		for (i=0;i<PROGRAM_BLOCK_COUNT;i++) {
 			status=readProgramBlock(i,block);
 			if (status != PROGRAM_BLOCKSZ) {
-				printf("Error:%d\n",status);
+				printf("Error: %s\n",SMBGetErrorString(status));
 				exit(2);
 			}
 			fwrite(block,PROGRAM_BLOCKSZ,1,outFile);
@@ -297,7 +299,7 @@ int main(int argc, char **argv)
 		}
 			fprintf(stderr,"\nDone!\n");
 		fclose(outFile);
-		
+
 	}
 
 	if (eepromOut != NULL) {
@@ -311,7 +313,7 @@ int main(int argc, char **argv)
 		for (i=0;i<EEPROM_BLOCK_COUNT;i++) {
 			status=readEepromBlock(i,block);
 			if (status != EEPROM_BLOCKSZ) {
-				printf("Error:%d\n",status);
+				printf("Error: %s\n",SMBGetErrorString(status));
 				exit(2);
 			}
 			fwrite(block,EEPROM_BLOCKSZ,1,outFile);
@@ -321,7 +323,7 @@ int main(int argc, char **argv)
 		fclose(outFile);
 
 	}
-	
+
 	if (programIn !=NULL) {
 		if (!confirmDelete) {
 			printf("This will erase and reprogram the program flash on the microcontroller.\nIf you're sure add --confirm-delete and try again.\n");
@@ -334,10 +336,10 @@ int main(int argc, char **argv)
 
 		inFile = fopen(programIn,"rb");
 
-		if (inFile != NULL) { 
+		if (inFile != NULL) {
 			fseek(inFile, 0L, SEEK_END);
 			i = ftell(inFile);
-			rewind(inFile);	
+			rewind(inFile);
 			if (i != PROGRAM_BLOCKSZ * PROGRAM_BLOCK_COUNT) {
 				printf("File size does not match flash size\n");
 				exit(4);
@@ -346,12 +348,12 @@ int main(int argc, char **argv)
 			printf("Error opening input file");
 			exit(3);
 		}
-	
+
 		for (i=0;i<PROGRAM_BLOCK_COUNT;i++) {
 			fread(block,PROGRAM_BLOCKSZ,1,inFile);
 			status=writeProgramBlock(i,block);
 			if (status != PROGRAM_BLOCKSZ) {
-				printf("Error:%d\n",status);
+				printf("Error: %s\n",SMBGetErrorString(status));
 				exit(2);
 			}
 
@@ -364,9 +366,9 @@ int main(int argc, char **argv)
 			rewind(inFile);
 			for (i=0;i<PROGRAM_BLOCK_COUNT;i++) {
 				fread(block,PROGRAM_BLOCKSZ,1,inFile);
-				status=readProgramBlock(i,block2);				
+				status=readProgramBlock(i,block2);
 				if (status != PROGRAM_BLOCKSZ) {
-					printf("Error:%d\n",status);
+					printf("Error: %s\n",SMBGetErrorString(status));
 					exit(2);
 				}
 				if (memcmp(block,block2,PROGRAM_BLOCKSZ) == 0) {
@@ -378,10 +380,10 @@ int main(int argc, char **argv)
 			}
 		}
 		fprintf(stderr,"\nVerified OK!\n");
-		
 
-		fclose(inFile);		
-		
+
+		fclose(inFile);
+
 	}
 
 	if (eepromIn !=NULL) {
@@ -392,10 +394,10 @@ int main(int argc, char **argv)
 
 		inFile = fopen(eepromIn,"rb");
 
-		if (inFile != NULL) { 
+		if (inFile != NULL) {
 			fseek(inFile, 0L, SEEK_END);
 			i = ftell(inFile);
-			rewind(inFile);	
+			rewind(inFile);
 			if (i != EEPROM_BLOCKSZ * EEPROM_BLOCK_COUNT) {
 				printf("File size does not match flash size\n");
 				exit(4);
@@ -409,12 +411,12 @@ int main(int argc, char **argv)
 		eraseEepromFlash();
 		printf("Done\n");
 		printf("Flashing eeprom(data) flash\n");
-	
-		for (i=0;i<EEPROM_BLOCK_COUNT;i++) {
+
+		for (i=0;i<EEPROM_BLOCK_COUNT-(EEPROM_RESERVED_BYTES/EEPROM_BLOCKSZ);i++) {
 			fread(block,EEPROM_BLOCKSZ,1,inFile);
 			status=writeEepromBlock(i,block);
 			if (status != EEPROM_BLOCKSZ) {
-				printf("Error:%d\n",status);
+				printf("Error: %s\n",SMBGetErrorString(status));
 				exit(2);
 			}
 
@@ -425,14 +427,14 @@ int main(int argc, char **argv)
 		if (!noVerify) {
 			printf("Verifying\n");
 			rewind(inFile);
-			for (i=0;i<EEPROM_BLOCK_COUNT;i++) {
+			for (i=0;i<EEPROM_BLOCK_COUNT-(EEPROM_RESERVED_BYTES/EEPROM_BLOCKSZ);i++) {
 				fread(block,EEPROM_BLOCKSZ,1,inFile);
-				status=readEepromBlock(i,block2);				
+				status=readEepromBlock(i,block2);
 				if (status != EEPROM_BLOCKSZ) {
-					printf("Error:%d\n",status);
+					printf("Error: %s\n",SMBGetErrorString(status));
 					exit(2);
 				}
-				if (memcmp(block,block2,EEPROM_BLOCKSZ-EEPROM_RESERVED_BYTES) == 0) {
+				if (memcmp(block,block2,EEPROM_BLOCKSZ) == 0) {
 					fprintf(stderr,".");
 				} else {
 					printf("Block verify fail. Block #%d\n",i);
@@ -440,16 +442,16 @@ int main(int argc, char **argv)
 				}
 			}
 		}
-		fprintf(stderr,"\nVerified OK!\n");	
+		fprintf(stderr,"\nVerified OK!\n");
 
-		fclose(inFile);		
-		
+		fclose(inFile);
+
 	}
 
 	if (execute) {
 		printf("Exiting Boot ROM and starting program flash! Good luck!\n");
 		SMBSendByte(0x16,CMD_EXECUTE_FLASH);
 	}
-	
+
 
 }

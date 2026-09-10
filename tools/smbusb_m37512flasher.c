@@ -91,20 +91,23 @@ int readFlash(int address, int len, unsigned char* buf) {
 	if (len % CHUNKLEN !=0) return -99;
 
 	for (i=0;i<len/CHUNKLEN;i++) {
-		setAddr[0] = (address+i*CHUNKLEN) & 0xFF;    	
-		setAddr[1] = ((address+i*CHUNKLEN) >> 8) & 0xFF;	
+		setAddr[0] = (address+i*CHUNKLEN) & 0xFF;
+		setAddr[1] = ((address+i*CHUNKLEN) >> 8) & 0xFF;
 
 		status=SMBWriteBlock(0x16,CMD_SET_READ_ADDRESS,setAddr,2);
-		if (status != 2) return -1;
+		// if (status != 2) return -1;
+        if (status < 0) return -1;
 
-		status=SMBReadBlock(0x16,CMD_READ_BLOCK,chunk);		
+		status=SMBReadBlock(0x16,CMD_READ_BLOCK,chunk);
 
-		if (status != CHUNKLEN) return status;
+		//if (status != CHUNKLEN) return status;
 		memcpy((buf+(i*CHUNKLEN)),chunk,CHUNKLEN);
-	}	
-	
+        printf("Current status: %d; Current i: %d out of %d\n", status, i, len/CHUNKLEN);
+	}
+
 	return len;
 }
+
 int writeFlash(int address, int len, unsigned char* buf) {
 	int status,i;
 	unsigned char chunk[CHUNKLEN+2];
@@ -115,15 +118,16 @@ int writeFlash(int address, int len, unsigned char* buf) {
 		memcpy(chunk+2,buf+(i*CHUNKLEN),CHUNKLEN);
 
 		chunk[0] = (address+(i*CHUNKLEN)) & 0xFF;
-		chunk[1] = ((address+(i*CHUNKLEN)) >> 8) & 0xFF;	
+		chunk[1] = ((address+(i*CHUNKLEN)) >> 8) & 0xFF;
 
 		readClearStatusRegister();
-		status=SMBWriteBlock(0x16,CMD_WRITE_BLOCK,chunk,CHUNKLEN+2);		
+		status=SMBWriteBlock(0x16,CMD_WRITE_BLOCK,chunk,CHUNKLEN+2);
 		usleep(2000);
 
-		if (status != CHUNKLEN+2) return status;		
-	}	
-	
+		// if (status != CHUNKLEN+2) return status;
+        if (status < 0) return status;
+	}
+
 	return len;
 }
 
@@ -160,7 +164,7 @@ void printUsage() {
 	  printf("b2                                      =   Block 2\n");
 	  printf("b1                                      =   Block 1\n");
 	  printf("b0                                      =   Block 0\n");
-	 
+
 
 }
 void DumpHex(const void* data, size_t size) {
@@ -193,7 +197,7 @@ void DumpHex(const void* data, size_t size) {
 }
 
 int main(int argc, char **argv)
-{                       
+{
 	char *ramIn = NULL;
 	char *ramOut= NULL;
 
@@ -227,7 +231,7 @@ int main(int argc, char **argv)
               {"device", required_argument, 0, 50},
 	          {"confirm-delete", no_argument,       &confirmDelete, 1},
 	          {"no-verify", no_argument,       &noVerify, 1},
-		  {"erase",  no_argument,&opErase,1},		  
+		  {"erase",  no_argument,&opErase,1},
 
 	          {"address",    required_argument, 0, 'a'},
 	          {"dump",	required_argument, 0, 'd'},
@@ -256,7 +260,7 @@ int main(int argc, char **argv)
             break;
 
         case 'a':
-          	opAddress=strtol(optarg,NULL,16);	
+          	opAddress=strtol(optarg,NULL,16);
           break;
 
         case 'd':
@@ -302,24 +306,26 @@ int main(int argc, char **argv)
         }
     }
 
-	printHeader();	
+	printHeader();
     if ((status = SMBOpenDevice(device)) >= 0) {
 		printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
 	} else {
-			
-		printf("Error Opening SMBusb: libusb error %d\n",status);
+
+		printf("Error: %s\n",SMBGetErrorString(status));
 		exit(0);
 	}
 
 	SMBEnablePEC(0);  // Renesas BootROM does not support PEC :(
 
-	memset(block,0,255);			
+	memset(block,0,255);
+    printf("Trying a sample SBS Chemistry read\n");
 	status = SMBReadBlock(0x16,CMD_SBS_CHEMISTRY,block); // read SBS Chemistry.. should return "LION" if running firmware
+    printf("It's normal this errors out\n");
 
 	if (status == 4) {
-		printf("Error communicating with the Boot ROM.\nChip is running firmware\n");		
+		printf("Error communicating with the Boot ROM.\nChip is running firmware\n");
 		printf("Note that there's no universal way to enter the Boot ROM on a programmed chip.\n");
-		printf("The command(s) and password(s) vary by make and model of the pack.\n");	
+		printf("The command(s) and password(s) vary by make and model of the pack.\n");
 		exit(1);
 	}
 
@@ -343,20 +349,20 @@ int main(int argc, char **argv)
 		}
 
 		status=readFlash(opAddress,opSize,block);
-		
-		if (status >0) {			
+
+		if (status >0) {
 			printf("Done!\n");
 		} else {
-			printf("Read Error %d\n",status);
+			printf("Read Error: %s\n",SMBGetErrorString(status));
 		}
 
 		fwrite(block,opSize,1,outFile);
 
 		fclose(outFile);
-		
+
 	}
-	
-	if (ramIn !=NULL) {		
+
+	if (ramIn !=NULL) {
 		if (opSize % CHUNKLEN !=0) {
 			printf("Size must be multiple of %d\n",CHUNKLEN);
 			exit(2);
@@ -369,10 +375,10 @@ int main(int argc, char **argv)
 
 		inFile = fopen(ramIn,"rb");
 
-		if (inFile != NULL) { 
+		if (inFile != NULL) {
 			fseek(inFile, 0L, SEEK_END);
 			i = ftell(inFile);
-			rewind(inFile);	
+			rewind(inFile);
 			if (i != opSize) {
 				printf("File size does not match defined size\n");
 				exit(4);
@@ -386,10 +392,11 @@ int main(int argc, char **argv)
 
 		printf("Erasing flash block starting at 0x%04x ...\n",opAddress);
 
-		if (eraseFlashBlock(opAddress)>0) {
+        status = eraseFlashBlock(opAddress);
+		if (status >= 0) {
 			printf("Done!\n");
 		} else {
-			printf("ERROR!\n");
+			printf("ERROR! Error code: %s\n", SMBGetErrorString(status));
 			exit(0);
 		}
 
@@ -399,7 +406,7 @@ int main(int argc, char **argv)
 		if (status>0) {
 			fprintf(stderr,"Done!\n");
 		} else {
-			fprintf(stderr,"Write ERROR %d\n",status);
+			fprintf(stderr,"Write Error: %s\n", SMBGetErrorString(status));
 
 		}
 
@@ -407,7 +414,7 @@ int main(int argc, char **argv)
 			printf("Verifying 0x%04x-0x%04x ...\n",opAddress,opAddress+opSize-1);
 			status = readFlash(opAddress,opSize,block2);
 			if (status < 0) {
-				printf("Read ERROR %d\n",status);
+				printf("Read Error: %s\n",SMBGetErrorString(status));
 				exit(0);
 			}
 
@@ -418,10 +425,10 @@ int main(int argc, char **argv)
 			} else {
 					printf("Verify FAIL at 0x%04x\n",i);
 			}
-		}		
+		}
 
-		fclose(inFile);		
-		
+		fclose(inFile);
+
 	}
 	if (opErase) {
 		if (!confirmDelete) {
@@ -429,12 +436,12 @@ int main(int argc, char **argv)
 			exit(0);
 		}
 		printf("Erasing flash block starting at 0x%04x ...\n",opAddress);
-		if (eraseFlashBlock(opAddress)>0) {
+        status = eraseFlashBlock(opAddress);
+		if (status >= 0) {
 			printf("Done!\n");
 		} else {
-			printf("ERROR!\n");
+			printf("ERROR! Error code: %s\n", SMBGetErrorString(status));
 			exit(0);
 		}
 	}
 }
-

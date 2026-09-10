@@ -27,6 +27,7 @@
 #include <stdarg.h>
 #include <getopt.h>
 #include <sys/types.h>
+#include <ctype.h>
 
 #include "libsmbusb.h"
 
@@ -55,7 +56,7 @@ void printUsage() {
 	  printf("--verbose             , -v             =   Print status messages\n");
 	  printf("--no-pec                               =   Disable SMBus Packet Error Checking\n");
 	  printf("examples:\n");
-	  printf("smbusb_comm -a 0x16 -c 0 -r 2 -s       =   Word Read Command 0 (Manufacturer Access in SBS)\n");
+	  printf("smbusb_comm -a 0x16 -c 0 -r 2          =   Word Read Command 0 (Manufacturer Access in SBS)\n");
 	  printf("smbusb_comm -a 0x16 -c F -w 41ef010102 =   Block Write Command 0xF (0x is always optional)\n");
 
 }
@@ -76,13 +77,13 @@ char* hex_decode(const char *in, int len,char *out)
 }
 
 int main(int argc, char **argv)
-{                       
+{
 	int c;
 	static int noPec=0;
 	char forceBlockWrite=0;
 	char verbose = 0;
-	char block[1024];	
-	char block2[1024];	
+	char block[1024];
+	char block2[1024];
 
 	unsigned char buf[256];
 	char blockCheck;
@@ -99,7 +100,7 @@ int main(int argc, char **argv)
 		 printUsage();
 		 exit(1);
 	}
-	
+
 	while (1)
 	{
         static struct option long_options[] =
@@ -167,12 +168,12 @@ int main(int argc, char **argv)
         }
     }
 
-	if (verbose) printHeader();	
+	if (verbose) printHeader();
 
     if ((status = SMBOpenDevice(device)) >= 0) {
 		if (verbose) printf("SMBusb Firmware Version: %d.%d.%d\n",status&0xFF,(status >>8)&0xFF,(status >>16)&0xFF);
 	} else {
-		printf("Error Opening SMBusb: libusb error %d\n",status);
+		printf("Error: %s\n",SMBGetErrorString(status));
 		exit(-1);
 	}
 
@@ -191,7 +192,7 @@ int main(int argc, char **argv)
 		printf("Missing address or command\n");
 		exit(-5);
 	}
-	if (opReadLen == 0 && strcmp("",block)==0) {
+	if (opReadLen == 0 && strcmp("",block)==0  && op!=3) {
 		printf("Missing read length or write data\n");
 		exit(-5);
 	}
@@ -199,7 +200,7 @@ int main(int argc, char **argv)
 		if (strlen(block)>0) {
 			if (strlen(block) % 2 != 0) {
 				printf("Write data must be an even number of characters (hex bytes)\n");
-				exit(-5);			
+				exit(-5);
 			}
 			if (block[0]=='0' && (block[1]=='x' || block[1]=='X')){
 				strncpy(block2,block+2,254);
@@ -213,31 +214,36 @@ int main(int argc, char **argv)
 				}
 				block[i]=blockCheck;
 			}
-			hex_decode(block,strlen(block),buf);		
-	
-			if ((strlen(block)/2>2) | forceBlockWrite) {				
-				if (verbose) printf("Block-Writing %d bytes to addr 0x%02x cmd 0x%02x\n",strlen(block)/2,opAddress,opCommand);
+			hex_decode(block,strlen(block),buf);
+
+			if ((strlen(block)/2>2) | forceBlockWrite) {
+				if (verbose) printf("Block-Writing %zu bytes to addr 0x%02x cmd 0x%02x\n",strlen(block)/2,opAddress,opCommand);
 				status = SMBWriteBlock(opAddress,opCommand,buf,strlen(block)/2);
+				if (status==strlen(block)/2) {
+					if (verbose) printf("OK, status = %d;\n", status);
+				} else if (status>=0 && status!=strlen(block)/2) {
+					printf(" (!) status = %d; (not equalled to data length of %zu bytes)\n", status, strlen(block)/2);
+				}
 			} else	if (strlen(block)/2==1) {
 				if (verbose) printf("Byte-Writing to addr 0x%02x cmd 0x%02x\n",opAddress,opCommand);
-				status = SMBWriteByte(opAddress,opCommand,buf[0]);				
+				status = SMBWriteByte(opAddress,opCommand,buf[0]);
 			} else if(strlen(block)/2==2) {
 				if (verbose) printf("Word-Writing to addr 0x%02x cmd 0x%02x\n",opAddress,opCommand);
 				j=*((int*)buf) & 0xFFFF;
 				j= ((j>>8) | (j<<8)) &0xFFFF;
-				status = SMBWriteWord(opAddress,opCommand,j);				
-			}			
-			
-			if (status >=0) {
+				status = SMBWriteWord(opAddress,opCommand,j);
+			}
+
+			if (status >= 0) {
 				if (verbose) printf("OK\n");
 				exit(0);
 			} else {
-				printf("Error %d\n",status);
+				printf("Error %d\n", status);
 				exit(status);
 			}
-			
-		}		
-		
+
+		}
+
 	} else if (op==3) {
 		SMBSendByte(opAddress,opCommand);
 	} else if (op==2) {
@@ -251,12 +257,12 @@ int main(int argc, char **argv)
 					printf("Error %d\n",status);
 					exit(status);
 				}
- 
+
 		} else if(opReadLen ==2) {
 			status = SMBReadWord(opAddress,opCommand);
 				if (status >=0) {
 					if (verbose) printf("OK\n");
-			
+
 					printf("%04x\n",status);
 					exit(0);
 				} else {
@@ -277,10 +283,10 @@ int main(int argc, char **argv)
 					printf("Error %d\n",status);
 					exit(status);
 				}
-			
+
 		}
 	}
-	
+
 
 
 }
